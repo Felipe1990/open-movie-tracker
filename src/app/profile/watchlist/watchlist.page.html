@@ -3,60 +3,66 @@
     <ion-buttons slot="start"><ion-back-button defaultHref="/profile"></ion-back-button></ion-buttons>
     <ion-title>Watchlist ({{ watchlist.length }})</ion-title>
   </ion-toolbar>
-  <ion-toolbar>
-    <ion-segment
-      [value]="activeTab"
-      (ionChange)="activeTab = $any($event.detail.value)"
-    >
-      <ion-segment-button value="all">All</ion-segment-button>
-      <ion-segment-button value="movie">Movies</ion-segment-button>
-      <ion-segment-button value="tv">TV</ion-segment-button>
-    </ion-segment>
-  </ion-toolbar>
 </ion-header>
 
 <ion-content>
   <div class="px-4 pt-3 pb-5">
+    @if (watchlist.length) {
     <ion-searchbar
       [(ngModel)]="searchTerm"
       placeholder="Search watchlist"
       animated="true"
-      class="mb-3"
+      class="mb-1"
     ></ion-searchbar>
+
+    <div class="filter-bar">
+      <div class="chips" role="group" aria-label="Filter watchlist">
+        @for (t of tabs; track t.value) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="activeTab === t.value"
+          [attr.aria-pressed]="activeTab === t.value"
+          (click)="setTab(t.value)"
+        >
+          @if (activeTab === t.value) {<ion-icon name="checkmark" aria-hidden="true"></ion-icon>}
+          {{ t.label }}<span class="count">{{ counts[t.value] }}</span>
+        </button>
+        }
+      </div>
+      <div class="result-line">
+        <span aria-live="polite">{{ filteredWatchlist.length }} {{ filteredWatchlist.length === 1 ? 'title' : 'titles' }}</span>
+        @if (isFiltered) {
+        <button type="button" class="clear-btn" (click)="clearFilters()">Clear</button>
+        }
+      </div>
+    </div>
+    }
 
     @if (filteredWatchlist.length) {
     <div class="grid grid-cols-3 gap-2.5">
       @for (item of filteredWatchlist; track item.media_type + ':' + item.id) {
-      <div
-        class="relative rounded-xl border p-1.5"
-        style="
-          border-color: var(--app-border);
-          background: var(--app-bg-secondary);
-        "
-      >
+      <div class="item-card">
         <ion-button
           fill="clear"
           size="small"
-          color="medium"
-          class="absolute right-1 top-1 z-10 h-6 min-h-0 w-6 min-w-0"
+          class="more-btn"
+          [attr.aria-label]="'More actions for ' + item.title"
           (click)="openEntryActions($event, item)"
         >
           <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
         </ion-button>
         <a
           [routerLink]="item.media_type === 'tv' ? ['/tv', item.id] : ['/movie', item.id]"
-          class="no-underline"
-          style="color: var(--app-text)"
+          class="item-link"
         >
           <img
             [src]="poster(item)"
+            alt=""
             class="mb-1.5 aspect-[2/3] w-full rounded-lg object-cover"
           />
           <p class="m-0 truncate text-[0.75rem] font-bold">{{ item.title }}</p>
-          <p
-            class="m-0 mt-0.5 text-[0.62rem]"
-            style="color: var(--app-muted)"
-          >
+          <p class="item-meta">
             {{ item.media_type === 'tv' ? 'TV Show' : 'Movie' }} · Added {{
             addedOn(item) }}
           </p>
@@ -64,24 +70,22 @@
       </div>
       }
     </div>
+    } @else if (watchlist.length) {
+    <app-empty-state
+      icon="search-outline"
+      [heading]="searchTerm.trim() ? 'No matches for “' + searchTerm.trim() + '”' : 'No ' + (activeTab === 'tv' ? 'TV shows' : 'movies') + ' in your watchlist'"
+      description="Nothing in your watchlist matches your search or filter."
+      [actionLabel]="searchTerm.trim() ? 'Clear search' : 'Show all'"
+      (action)="searchTerm.trim() ? (searchTerm = '') : clearFilters()"
+    ></app-empty-state>
     } @else {
-    <div
-      class="ion-padding ion-text-center rounded-xl"
-      style="background: var(--app-bg-secondary)"
-    >
-      <ion-icon
-        name="bookmark-outline"
-        style="font-size: 3rem; color: var(--app-muted)"
-      ></ion-icon>
-      @if (watchlist.length) {
-      <p class="mb-0">Nothing in your watchlist matches this filter.</p>
-      } @else {
-      <p class="mb-0">
-        Your watchlist is empty. Tap the bookmark button on a movie or show
-        page to add it here.
-      </p>
-      }
-    </div>
+    <app-empty-state
+      icon="bookmark-outline"
+      heading="Your watchlist is empty"
+      description="Tap Watchlist on any movie or show to save it for later."
+      actionLabel="Browse Discover"
+      actionLink="/discover"
+    ></app-empty-state>
     }
   </div>
 </ion-content>

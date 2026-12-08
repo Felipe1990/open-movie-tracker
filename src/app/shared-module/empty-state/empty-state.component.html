@@ -1,0 +1,21 @@
+<div class="empty-state" [class.empty-state--plain]="plain" role="status">
+  <ion-icon [name]="icon" aria-hidden="true"></ion-icon>
+  <h2 class="empty-heading">{{ heading }}</h2>
+  @if (description) {
+    <p class="empty-description">{{ description }}</p>
+  }
+  @if (actionLabel) {
+    @if (actionLink) {
+      <ion-button size="small" [routerLink]="actionLink" [queryParams]="actionQueryParams">
+        @if (actionIcon) { <ion-icon slot="start" [name]="actionIcon" aria-hidden="true"></ion-icon> }
+        {{ actionLabel }}
+      </ion-button>
+    } @else {
+      <ion-button size="small" (click)="action.emit()">
+        @if (actionIcon) { <ion-icon slot="start" [name]="actionIcon" aria-hidden="true"></ion-icon> }
+        {{ actionLabel }}
+      </ion-button>
+    }
+  }
+  <ng-content></ng-content>
+</div>

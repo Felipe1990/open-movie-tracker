@@ -2,7 +2,7 @@
   <ion-toolbar>
     <ion-title>Letterboxd Import</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="dismiss()">
+      <ion-button (click)="dismiss()" aria-label="Close">
         <ion-icon slot="icon-only" name="close-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -17,7 +17,7 @@
         <ion-icon name="time-outline" class="text-xl"></ion-icon>
         <span class="text-xs font-bold uppercase tracking-wider">Interrupted Import Session Found</span>
       </div>
-      <p class="m-0 mt-1 text-xs text-medium">
+      <p class="m-0 mt-1 text-xs text-[color:var(--app-muted)]">
         An uncommitted import from {{ savedSession?.timestamp | date:'short' }} is saved on your device.
       </p>
       <div class="mt-3 flex gap-2">
@@ -35,30 +35,30 @@
   <!-- STEP 1: CONFIGURE & CONFIRM DETECTED FILES -->
   @if (step === 'configure') {
     <div class="space-y-4">
-      <div class="rounded-xl border border-step-100 bg-white/5 p-4">
-        <h3 class="m-0 text-base font-bold text-white">Letterboxd Export Detected</h3>
-        <p class="m-0 mt-1 text-xs text-medium">
-          The following files were identified in your import archive:
+      <div class="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg-secondary)] p-4">
+        <h3 class="m-0 text-base font-bold text-[color:var(--app-text)]">Letterboxd Export Detected</h3>
+        <p class="m-0 mt-1 text-xs text-[color:var(--app-muted)]">
+          Files found in your import (ZIP or CSV from Letterboxd, up to 100 MB):
         </p>
 
         <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
-          <div class="flex items-center gap-1.5" [class.text-success]="detected.diary" [class.text-medium]="!detected.diary">
+          <div class="flex items-center gap-1.5" [class.text-success]="detected.diary" [class.text-[color:var(--app-muted)]]="!detected.diary">
             <ion-icon [name]="detected.diary ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
             <span>Diary ({{ detected.diary ? 'Found' : 'None' }})</span>
           </div>
-          <div class="flex items-center gap-1.5" [class.text-success]="detected.reviews" [class.text-medium]="!detected.reviews">
+          <div class="flex items-center gap-1.5" [class.text-success]="detected.reviews" [class.text-[color:var(--app-muted)]]="!detected.reviews">
             <ion-icon [name]="detected.reviews ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
             <span>Reviews ({{ detected.reviews ? 'Found' : 'None' }})</span>
           </div>
-          <div class="flex items-center gap-1.5" [class.text-success]="detected.ratings" [class.text-medium]="!detected.ratings">
+          <div class="flex items-center gap-1.5" [class.text-success]="detected.ratings" [class.text-[color:var(--app-muted)]]="!detected.ratings">
             <ion-icon [name]="detected.ratings ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
             <span>Ratings ({{ detected.ratings ? 'Found' : 'None' }})</span>
           </div>
-          <div class="flex items-center gap-1.5" [class.text-success]="detected.watched" [class.text-medium]="!detected.watched">
+          <div class="flex items-center gap-1.5" [class.text-success]="detected.watched" [class.text-[color:var(--app-muted)]]="!detected.watched">
             <ion-icon [name]="detected.watched ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
             <span>Watched ({{ detected.watched ? 'Found' : 'None' }})</span>
           </div>
-          <div class="flex items-center gap-1.5" [class.text-success]="detected.watchlist" [class.text-medium]="!detected.watchlist">
+          <div class="flex items-center gap-1.5" [class.text-success]="detected.watchlist" [class.text-[color:var(--app-muted)]]="!detected.watchlist">
             <ion-icon [name]="detected.watchlist ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
             <span>Watchlist ({{ detected.watchlist ? 'Found' : 'None' }})</span>
           </div>
@@ -66,28 +66,28 @@
       </div>
 
       <!-- Import Options -->
-      <div class="space-y-3 rounded-xl border border-step-100 p-4">
-        <p class="m-0 text-xs font-bold uppercase tracking-wider text-medium">Import Options</p>
+      <div class="space-y-3 rounded-xl border border-[color:var(--app-border)] p-4">
+        <p class="m-0 text-xs font-bold uppercase tracking-wider text-[color:var(--app-muted)]">Import Options</p>
 
         @if (detected.watchlist) {
           <div class="flex items-center justify-between">
             <div>
               <p class="m-0 text-sm font-semibold">Import Watchlist</p>
-              <p class="m-0 text-xs text-medium">Add saved titles to your watchlist</p>
+              <p class="m-0 text-xs text-[color:var(--app-muted)]">Add saved titles to your watchlist</p>
             </div>
             <ion-toggle [(ngModel)]="options.importWatchlist"></ion-toggle>
           </div>
         }
 
         @if (detected.watched) {
-          <div class="border-t border-step-100 pt-3">
+          <div class="border-t border-[color:var(--app-border)] pt-3">
             <div class="flex items-center justify-between">
               <div class="pr-2">
                 <p class="m-0 text-sm font-semibold">
                   For films without a watch date, use the date Letterboxd recorded them as watched
-                  <span class="ml-1 inline-block rounded bg-amber-500/20 px-1 py-0.5 text-[0.65rem] font-bold text-amber-400">Approximate</span>
+                  <span class="ml-1 inline-block rounded bg-amber-500/20 px-1 py-0.5 text-xs font-bold text-amber-400">Approximate</span>
                 </p>
-                <p class="m-0 mt-0.5 text-xs text-medium">
+                <p class="m-0 mt-0.5 text-xs text-[color:var(--app-muted)]">
                   State: this is when the film was marked on Letterboxd, not necessarily when it was watched. Excluded from activity heatmap and streaks.
                 </p>
               </div>
@@ -97,15 +97,15 @@
         }
 
         @if (detected.profile) {
-          <div class="border-t border-step-100 pt-3">
+          <div class="border-t border-[color:var(--app-border)] pt-3">
             <div class="flex items-center justify-between">
               <div>
                 <p class="m-0 text-sm font-semibold">Import Profile Name &amp; Bio</p>
-                <p class="m-0 text-xs text-medium">Opt-in to copy your public name and bio</p>
+                <p class="m-0 text-xs text-[color:var(--app-muted)]">Opt-in to copy your public name and bio</p>
               </div>
               <ion-toggle [(ngModel)]="options.importProfile"></ion-toggle>
             </div>
-            <div class="mt-2 rounded-lg bg-success/10 p-2 text-[0.72rem] text-success">
+            <div class="mt-2 rounded-lg bg-success/10 p-2 text-xs text-success">
               <ion-icon name="shield-checkmark" class="mr-1 inline align-middle"></ion-icon>
               <span><strong>Privacy Guarantee:</strong> Email address, pronoun, family name, location, and website are NEVER parsed or stored.</span>
             </div>
@@ -114,11 +114,16 @@
       </div>
 
       @if (matchError) {
-        <div class="mt-3 rounded-lg border border-warning/30 bg-warning/5 p-2.5 text-xs text-medium">
-          {{ matchError }}
-          @if (matchErrorNeedsSettings) {
-            <span> Open Settings and check your TMDB API key, then try again.</span>
-          }
+        <div class="mt-3 flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/10 p-2.5 text-sm text-[color:var(--app-text)]" role="alert">
+          <ion-icon name="alert-circle" class="mt-0.5 shrink-0 text-warning" aria-hidden="true"></ion-icon>
+          <span>
+            <strong>Matching stopped.</strong> {{ matchError }}
+            @if (matchErrorNeedsSettings) {
+              <span> Open Settings and check your TMDB API key, then try again.</span>
+            } @else {
+              <span> Nothing was imported. Try again when the problem is fixed.</span>
+            }
+          </span>
         </div>
       }
       <ion-button expand="block" (click)="startMatching()" class="mt-4 font-bold">
@@ -136,21 +141,21 @@
       </div>
 
       <div>
-        <h3 class="m-0 text-lg font-bold">Matching Titles with TMDb</h3>
-        <p class="m-0 mt-1 text-xs text-medium">{{ progressMessage }}</p>
+        <h3 class="m-0 text-lg font-bold">Matching titles with TMDB</h3>
+        <p class="m-0 mt-1 text-sm text-[color:var(--app-muted)]" aria-live="polite">
+          @if (progressTotal > 0) { Matching {{ progressCurrent }} of {{ progressTotal }} titles… } @else { {{ progressMessage }} }
+        </p>
       </div>
 
       <div class="w-full max-w-xs space-y-1">
         <ion-progress-bar [value]="progressPercent / 100" class="h-2 rounded-full"></ion-progress-bar>
-        <div class="flex justify-between text-[0.7rem] text-medium">
+        <div class="flex justify-between text-xs text-[color:var(--app-muted)]">
           <span>{{ progressCurrent }} / {{ progressTotal }}</span>
           <span>{{ progressPercent }}%</span>
         </div>
       </div>
 
-      <p class="text-[0.72rem] text-medium">
-        Matching with year tolerance, diacritic cleaning, and concurrency control.
-      </p>
+      <p class="m-0 text-xs text-[color:var(--app-muted)]">Keep this window open until matching finishes. {{ progressMessage }}</p>
     </div>
   }
 
@@ -165,15 +170,15 @@
         <p class="m-0 mt-2 text-sm font-semibold">
           Letterboxd Title: <span class="text-primary font-bold">"{{ currentAmbiguous.sourceTitle }}"</span>
           @if (currentAmbiguous.sourceYear) {
-            <span class="text-medium"> ({{ currentAmbiguous.sourceYear }})</span>
+            <span class="text-[color:var(--app-muted)]"> ({{ currentAmbiguous.sourceYear }})</span>
           }
         </p>
-        <p class="m-0 mt-0.5 text-xs text-medium">Select the best matching TMDb film, or skip it:</p>
+        <p class="m-0 mt-0.5 text-xs text-[color:var(--app-muted)]">Select the best matching TMDb film, or skip it:</p>
       </div>
 
       <div class="space-y-2">
         @for (cand of currentAmbiguous.candidates; track cand.id) {
-          <div class="flex items-center justify-between rounded-xl border border-step-100 bg-white/5 p-2.5">
+          <div class="flex items-center justify-between rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg-secondary)] p-2.5">
             <div class="flex items-center gap-3 min-w-0">
               <img
                 [src]="cand.poster_path ? 'https://image.tmdb.org/t/p/w92' + cand.poster_path : 'assets/no-image.png'"
@@ -181,7 +186,7 @@
               />
               <div class="min-w-0">
                 <p class="m-0 truncate text-sm font-semibold">{{ cand.title }}</p>
-                <p class="m-0 text-xs text-medium">
+                <p class="m-0 text-xs text-[color:var(--app-muted)]">
                   {{ cand.release_date ? cand.release_date.slice(0, 4) : 'Unknown year' }}
                   @if (cand.vote_average) {
                     · ★ {{ cand.vote_average.toFixed(1) }}
@@ -217,30 +222,30 @@
   <!-- STEP 4: DRY RUN SUMMARY -->
   @if (step === 'summary' && plan) {
     <div class="space-y-4">
-      <div class="rounded-xl border border-step-100 bg-white/5 p-4">
-        <h3 class="m-0 text-base font-bold text-white">Import Preview</h3>
-        <p class="m-0 mt-1 text-xs text-medium">
+      <div class="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg-secondary)] p-4">
+        <h3 class="m-0 text-base font-bold text-[color:var(--app-text)]">Import Preview</h3>
+        <p class="m-0 mt-1 text-xs text-[color:var(--app-muted)]">
           Ready to commit your Letterboxd data. Here is what will be imported:
         </p>
 
         <div class="mt-4 grid grid-cols-2 gap-3 text-center">
-          <div class="rounded-lg bg-black/20 p-2.5 border border-step-100">
+          <div class="rounded-lg bg-[color:var(--app-bg)] p-2.5 border border-[color:var(--app-border)]">
             <p class="m-0 text-xl font-extrabold text-primary">{{ plan.stats.confidentCount }}</p>
-            <p class="m-0 mt-0.5 text-[0.7rem] text-medium uppercase">Watched Entries</p>
+            <p class="m-0 mt-0.5 text-xs text-[color:var(--app-muted)] uppercase">Watched Entries</p>
           </div>
-          <div class="rounded-lg bg-black/20 p-2.5 border border-step-100">
-            <p class="m-0 text-xl font-extrabold text-white">{{ plan.stats.watchlistCount }}</p>
-            <p class="m-0 mt-0.5 text-[0.7rem] text-medium uppercase">Watchlist Items</p>
+          <div class="rounded-lg bg-[color:var(--app-bg)] p-2.5 border border-[color:var(--app-border)]">
+            <p class="m-0 text-xl font-extrabold text-[color:var(--app-text)]">{{ plan.stats.watchlistCount }}</p>
+            <p class="m-0 mt-0.5 text-xs text-[color:var(--app-muted)] uppercase">Watchlist Items</p>
           </div>
-          <div class="rounded-lg bg-black/20 p-2.5 border border-step-100">
+          <div class="rounded-lg bg-[color:var(--app-bg)] p-2.5 border border-[color:var(--app-border)]">
             <p class="m-0 text-xl font-extrabold text-warning">{{ plan.stats.unmatchedCount }}</p>
-            <p class="m-0 mt-0.5 text-[0.7rem] text-medium uppercase">Unmatched</p>
+            <p class="m-0 mt-0.5 text-xs text-[color:var(--app-muted)] uppercase">Unmatched</p>
           </div>
         </div>
 
         @if (plan.stats.unavailableCount) {
           <div class="mt-3 rounded-lg border border-warning/30 bg-warning/5 p-2.5">
-            <span class="text-xs text-medium"
+            <span class="text-xs text-[color:var(--app-muted)]"
               >{{ plan.stats.unavailableCount }} titles couldn't be checked because TMDB was unavailable. They are not
               counted as unmatched; run the import again later to include them.</span
             >
@@ -249,7 +254,7 @@
 
         @if (plan.stats.unmatchedCount > 0) {
           <div class="mt-3 flex items-center justify-between rounded-lg border border-warning/30 bg-warning/5 p-2.5">
-            <span class="text-xs text-medium">{{ plan.stats.unmatchedCount }} films could not be matched.</span>
+            <span class="text-xs text-[color:var(--app-muted)]">{{ plan.stats.unmatchedCount }} films could not be matched.</span>
             <button class="text-xs font-semibold text-warning underline" (click)="downloadUnmatchedReport()">
               Export CSV Report
             </button>
@@ -261,6 +266,13 @@
         <ion-icon name="information-circle" class="mr-1 inline align-middle"></ion-icon>
         <span>An automatic backup snapshot is created before writing. You can undo this import at any time from Settings.</span>
       </div>
+
+      @if (commitError) {
+        <div class="flex items-start gap-2 rounded-lg border border-danger/50 bg-danger/10 p-2.5 text-sm text-[color:var(--app-text)]" role="alert">
+          <ion-icon name="close-circle" class="mt-0.5 shrink-0 text-danger" aria-hidden="true"></ion-icon>
+          <span><strong>Import failed.</strong> {{ commitError }} Nothing was changed. Free up some storage or try again.</span>
+        </div>
+      }
 
       <ion-button expand="block" (click)="commit()" class="font-bold">
         <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
@@ -274,8 +286,8 @@
     <div class="flex min-h-[300px] flex-col items-center justify-center space-y-4 px-4 text-center">
       <ion-spinner name="crescent" class="h-12 w-12 text-primary"></ion-spinner>
       <div>
-        <h3 class="m-0 text-lg font-bold">Saving to Local Database...</h3>
-        <p class="m-0 mt-1 text-xs text-medium">{{ progressMessage }}</p>
+        <h3 class="m-0 text-lg font-bold">Saving to this device…</h3>
+        <p class="m-0 mt-1 text-xs text-[color:var(--app-muted)]">{{ progressMessage }}</p>
       </div>
     </div>
   }
@@ -283,19 +295,31 @@
   <!-- STEP 6: DONE -->
   @if (step === 'done') {
     <div class="flex min-h-[300px] flex-col items-center justify-center space-y-4 px-4 text-center">
-      <div class="flex h-16 w-16 items-center justify-center rounded-full bg-success/20 text-success">
-        <ion-icon name="checkmark-outline" class="text-4xl"></ion-icon>
+      <div
+        class="flex h-16 w-16 items-center justify-center rounded-full"
+        [class.bg-success/20]="!isPartial"
+        [class.text-success]="!isPartial"
+        [class.bg-warning/20]="isPartial"
+        [class.text-warning]="isPartial"
+      >
+        <ion-icon [name]="isPartial ? 'alert-circle-outline' : 'checkmark-outline'" class="text-4xl" aria-hidden="true"></ion-icon>
       </div>
 
-      <div>
-        <h3 class="m-0 text-xl font-bold">Import Completed!</h3>
-        <p class="m-0 mt-1 text-xs text-medium">
-          Successfully imported {{ commitStats?.importedCount }} watched films and {{ commitStats?.watchlistCount }} watchlist items.
+      <div role="status">
+        <h3 class="m-0 text-xl font-bold">{{ isPartial ? 'Imported, with some titles skipped' : 'Import complete' }}</h3>
+        <p class="m-0 mt-1 text-sm text-[color:var(--app-muted)]">
+          Imported {{ commitStats?.importedCount }} watched films and {{ commitStats?.watchlistCount }} watchlist items.
         </p>
+        @if (isPartial) {
+          <p class="m-0 mt-2 text-sm text-[color:var(--app-muted)]">
+            {{ skippedCount }} titles weren't added because they couldn't be matched or TMDB was unavailable.
+            Run the import again later to retry them. You can undo this import from Settings.
+          </p>
+        }
       </div>
 
       <ion-button expand="block" (click)="dismiss({ success: true })" class="w-full max-w-xs font-bold">
-        Close &amp; View Collection
+        Done
       </ion-button>
     </div>
   }

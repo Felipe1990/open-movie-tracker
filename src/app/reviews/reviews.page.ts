@@ -1,3 +1,4 @@
+import { reviewToPlainText } from './review-text';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TmdbService } from '../services/tmdb.service';
@@ -64,7 +65,10 @@ export class ReviewsPage implements OnInit {
 
     obs.subscribe({
       next: (data: any) => {
-        this.allReviews = data.results || [];
+        this.allReviews = (data.results || []).map((r: any) => ({
+          ...r,
+          plainContent: reviewToPlainText(r.content),
+        }));
         this.applyFilters();
         this.isLoading = false;
         this.focusTargetReview();
@@ -97,7 +101,7 @@ export class ReviewsPage implements OnInit {
       result = result.filter(
         (r) =>
           r.author.toLowerCase().includes(q) ||
-          r.content.toLowerCase().includes(q),
+          r.plainContent.toLowerCase().includes(q),
       );
     }
 

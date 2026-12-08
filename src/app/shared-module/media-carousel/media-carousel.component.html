@@ -4,8 +4,9 @@
       <h2 class="m-0 text-base font-bold" style="color: var(--ion-text-color)">{{ title }}</h2>
       @if (!isLoading && seeAllRoute) {
         <a
-          class="text-[0.8rem] font-semibold no-underline"
+          class="inline-flex min-h-[44px] items-center px-2 text-[0.85rem] font-semibold no-underline"
           style="color: var(--ion-color-primary)"
+          [attr.aria-label]="'See all ' + title"
           [routerLink]="seeAllRoute"
           [queryParams]="seeAllQueryParams"
           >See All</a

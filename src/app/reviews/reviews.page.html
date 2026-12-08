@@ -1,7 +1,7 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
+      <ion-back-button defaultHref="/home"></ion-back-button>
     </ion-buttons>
     <ion-title>Reviews</ion-title>
   </ion-toolbar>
@@ -83,8 +83,8 @@
       <div class="review-author-meta">
         <span class="review-author">{{ review.author }}</span>
         @if (review.author_details?.rating) {
-        <span class="review-rating">
-          ⭐ {{ review.author_details.rating }}/10
+        <span class="review-rating" [attr.aria-label]="'Reviewer score ' + review.author_details.rating + ' out of 10'">
+          Score {{ review.author_details.rating }}/10
         </span>
         }
       </div>
@@ -92,13 +92,13 @@
         >{{ review.created_at | date:'mediumDate' }}</span
       >
     </div>
-    <p class="review-content">{{ review.content }}</p>
+    <p class="review-content">{{ review.plainContent }}</p>
   </div>
   } @if (!filteredReviews.length) {
   <div class="empty-state ion-padding ion-text-center">
     <ion-icon
       name="chatbubble-outline"
-      style="font-size: 3rem; color: var(--ion-color-medium)"
+      style="font-size: 3rem; color: var(--app-muted)"
     ></ion-icon>
     <p>No reviews found.</p>
   </div>

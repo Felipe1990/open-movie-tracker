@@ -3,6 +3,7 @@ import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
+import { EmptyStateComponent } from './empty-state/empty-state.component';
 import { ErrorStateComponent } from './error-state/error-state.component';
 import { GradePickerComponent } from './grade-picker/grade-picker.component';
 import { ImageViewerComponent } from './image-viewer/image-viewer.component';
@@ -22,6 +23,7 @@ const COMPONENTS = [
   MediaCarouselComponent,
   SkeletonCardComponent,
   OfflineBannerComponent,
+  EmptyStateComponent,
   ErrorStateComponent,
   SafeUrlPipe,
 ];

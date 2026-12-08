@@ -1,0 +1,104 @@
+.filter-bar {
+  margin: 0 -1rem 0.75rem;
+}
+
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 1rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-bg-secondary);
+  color: var(--app-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  .count {
+    margin-left: 0.3rem;
+    color: var(--app-muted);
+    font-weight: 500;
+  }
+
+  &.active {
+    font-weight: 800;
+    background: var(--app-text);
+    color: var(--app-bg);
+    border-color: var(--app-text);
+
+    .count {
+      color: inherit;
+    }
+  }
+}
+
+.result-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 1rem 0;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+.clear-btn {
+  min-height: 32px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.item-card {
+  position: relative;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  padding: 0.375rem;
+  background: var(--app-bg-secondary);
+}
+
+.item-link {
+  display: block;
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.item-meta {
+  margin: 0.125rem 0 0;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+.more-btn {
+  position: absolute;
+  right: 0.25rem;
+  top: 0.25rem;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  --background: rgba(0, 0, 0, 0.55);
+  --color: #fff;
+  --border-radius: 999px;
+}

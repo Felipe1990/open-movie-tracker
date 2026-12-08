@@ -62,7 +62,7 @@ ion-tabs ion-tab-bar[slot="bottom"] {
 }
 
 ion-tabs ion-tab-button {
-  --color: rgba(206, 212, 218, 0.72);
+  --color: var(--app-muted);
   --color-selected: var(--ion-tab-bar-color-selected);
   min-height: 44px;
   margin: 0 2px;
@@ -216,3 +216,14 @@ ion-button:active:not([disabled]),
     scroll-behavior: auto !important;
   }
 }
+
+// Visible keyboard focus for every interactive element (WCAG 2.4.7).
+:where(a, button, [role="button"], [tabindex]:not([tabindex="-1"]), input, select, textarea):focus-visible,
+:where(ion-button, ion-tab-button, ion-item, ion-chip, ion-segment-button).ion-focused {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+// Toast variants: icon colour reinforces the status (icon + copy carry it too).
+ion-toast.app-toast--success::part(icon) { color: var(--ion-color-success); }
+ion-toast.app-toast--error::part(icon) { color: var(--ion-color-danger); }

@@ -5,8 +5,8 @@
     </ion-buttons>
     <ion-title>{{ movie?.title || '' }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="clear" (click)="share()">
-        <ion-icon slot="icon-only" name="share-outline"></ion-icon>
+      <ion-button fill="clear" aria-label="Share" (click)="share()">
+        <ion-icon slot="icon-only" name="share-outline" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -15,14 +15,24 @@
 <ion-content>
   <!-- Loading -->
   @if (isLoading) {
-  <div class="ion-padding">
-    <ion-skeleton-text
-      animated
-      class="mb-3 h-[300px] w-full rounded-none"
-    ></ion-skeleton-text>
-    <ion-skeleton-text animated class="mb-2 h-7 w-[60%]"></ion-skeleton-text>
-    <ion-skeleton-text animated class="mb-3 h-4 w-[40%]"></ion-skeleton-text>
-    <ion-skeleton-text animated class="h-20 w-full"></ion-skeleton-text>
+  <div aria-busy="true" aria-label="Loading details" role="status">
+    <div class="flex w-full items-end gap-3.5 p-4" style="min-height: 220px; background: var(--app-bg-secondary)">
+      <ion-skeleton-text animated class="m-0 h-36 w-24 shrink-0 rounded-lg"></ion-skeleton-text>
+      <div class="flex-1">
+        <ion-skeleton-text animated class="mb-2 h-6 w-[80%]"></ion-skeleton-text>
+        <ion-skeleton-text animated class="mb-2 h-3 w-[55%]"></ion-skeleton-text>
+        <ion-skeleton-text animated class="h-3 w-[40%]"></ion-skeleton-text>
+      </div>
+    </div>
+    <div class="flex gap-2 px-4 pt-3">
+      <ion-skeleton-text animated class="m-0 h-11 flex-1 rounded-full"></ion-skeleton-text>
+      <ion-skeleton-text animated class="m-0 h-11 flex-1 rounded-full"></ion-skeleton-text>
+    </div>
+    <div class="px-4 pt-4">
+      <ion-skeleton-text animated class="mb-2 h-3.5 w-full"></ion-skeleton-text>
+      <ion-skeleton-text animated class="mb-2 h-3.5 w-full"></ion-skeleton-text>
+      <ion-skeleton-text animated class="mb-2 h-3.5 w-[70%]"></ion-skeleton-text>
+    </div>
   </div>
   } @if (!isLoading && movie) {
   <!-- Hero: backdrop with content overlaid (crossfading slideshow) -->
@@ -70,7 +80,7 @@
           >
           } @if (contentRating) {
           <span
-            class="inline-block rounded-[3px] border border-white/40 px-[5px] py-px text-[0.65rem] font-bold tracking-[0.05em] text-white/80"
+            class="inline-block rounded-[3px] border border-white/40 px-[5px] py-px text-xs font-bold tracking-[0.05em] text-white/80"
             >{{ contentRating }}</span
           >
           } @if (year) {
@@ -83,7 +93,7 @@
           >
           } @if (userGrade) {
           <span
-            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.7rem] font-bold text-white"
+            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold text-white"
             [style.background]="userGrade === 'like' ? 'var(--ion-color-primary)' : userGrade === 'dislike' ? 'var(--ion-color-danger)' : 'var(--ion-color-medium)'"
             ><ion-icon [name]="userGradeIcon"></ion-icon>{{ userGradeLabel }}</span
           >
@@ -93,7 +103,7 @@
         <div class="mt-1 flex flex-wrap gap-[5px]">
           @for (g of movie.genres; track g) {
           <span
-            class="inline-block rounded-xl border border-white/15 bg-white/10 px-2 py-0.5 text-[0.68rem]"
+            class="inline-block rounded-xl border border-white/15 bg-white/10 px-2 py-0.5 text-xs"
             style="color: rgba(255, 255, 255, 0.85)"
             >{{ g.name }}</span
           >
@@ -150,22 +160,22 @@
     <div class="px-4 pb-1 pt-2.5">
       <div class="flex flex-wrap items-center gap-2.5">
         <span
-          class="text-[0.68rem] font-bold uppercase tracking-[0.08em]"
-          style="color: var(--ion-color-medium)"
+          class="text-xs font-bold uppercase tracking-[0.08em]"
+          style="color: var(--app-muted)"
           >PRODUCTION</span
         >
         @for (company of movie.production_companies | slice:0:3; track company)
         {
         <div>
           <div
-            class="inline-flex items-center gap-1.5 rounded-[20px] border border-white/15 bg-white/10 px-3 py-1 text-[0.78rem] font-semibold"
-            style="color: var(--ion-color-light)"
+            class="inline-flex items-center gap-1.5 rounded-[20px] border bg-white px-3 py-1 text-[0.8125rem] font-semibold"
+            style="color: #111; border-color: var(--app-border)"
           >
             @if ($any(company).logo_path) {
             <img
               [src]="'https://image.tmdb.org/t/p/w92' + $any(company).logo_path"
               [alt]="$any(company).name"
-              class="h-4 w-auto object-contain opacity-85 brightness-0 invert"
+              class="h-4 w-auto object-contain"
             />
             } @if (!$any(company).logo_path) {
             <span>{{ $any(company).name }}</span>
@@ -225,7 +235,7 @@
         >
           <div
             class="avatar-wrap mx-auto mb-1 h-16 w-16 overflow-hidden rounded-full"
-            style="background: var(--ion-color-step-100)"
+            style="background: var(--app-border)"
           >
             <ion-icon
               name="person-circle-outline"
@@ -240,13 +250,13 @@
             }
           </div>
           <p
-            class="m-0 mb-0.5 overflow-hidden text-[0.72rem] font-bold [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
+            class="m-0 mb-0.5 overflow-hidden text-xs font-bold [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
           >
             {{ c.name }}
           </p>
           <p
-            class="m-0 overflow-hidden text-[0.65rem] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
-            style="color: var(--ion-color-medium)"
+            class="m-0 overflow-hidden text-xs [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
+            style="color: var(--app-muted)"
           >
             Director
           </p>
@@ -269,7 +279,7 @@
         >
           <div
             class="avatar-wrap mx-auto mb-1 h-16 w-16 overflow-hidden rounded-full"
-            style="background: var(--ion-color-step-100)"
+            style="background: var(--app-border)"
           >
             <ion-icon
               name="person-circle-outline"
@@ -284,13 +294,13 @@
             }
           </div>
           <p
-            class="m-0 mb-0.5 overflow-hidden text-[0.72rem] font-bold [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
+            class="m-0 mb-0.5 overflow-hidden text-xs font-bold [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
           >
             {{ person.name }}
           </p>
           <p
-            class="m-0 overflow-hidden text-[0.65rem] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
-            style="color: var(--ion-color-medium)"
+            class="m-0 overflow-hidden text-xs [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box]"
+            style="color: var(--app-muted)"
           >
             {{ person.character }}
           </p>
@@ -328,11 +338,12 @@
         }
       </div>
       @for (review of reviews | slice:0:3; track review) {
-      <div
-        class="mx-4 mb-2.5 rounded-[10px] border px-3.5 py-3"
+      <a
+        class="mx-4 mb-2.5 block rounded-[10px] border px-3.5 py-3 no-underline"
         style="
-          background: var(--ion-color-step-50);
-          border-color: var(--ion-color-step-100);
+          background: var(--app-bg-secondary);
+          border-color: var(--app-border);
+          color: var(--app-text);
         "
         [routerLink]="['/movie', movie.id, 'reviews']"
         [queryParams]="{ reviewId: review.id }"
@@ -340,7 +351,7 @@
         <div class="mb-2 flex items-center gap-2.5">
           <div
             class="avatar-wrap avatar-wrap--sm h-9 w-9 shrink-0 overflow-hidden rounded-full"
-            style="background: var(--ion-color-step-150)"
+            style="background: var(--app-bg-secondary)"
           >
             <ion-icon
               name="person-circle-outline"
@@ -360,30 +371,31 @@
             }
           </div>
           <div class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate text-[0.82rem] font-bold"
+            <span class="truncate text-[0.875rem] font-bold"
               >{{ review.author }}</span
             >
             @if (review.author_details?.rating) {
             <span
-              class="text-[0.72rem]"
-              style="color: var(--ion-color-warning)"
+              class="text-xs"
+              style="color: var(--app-muted)"
+              [attr.aria-label]="'Reviewer score ' + review.author_details.rating + ' out of 10'"
             >
-              ⭐ {{ review.author_details.rating }}/10
+              Score {{ review.author_details.rating }}/10
             </span>
             }
           </div>
           <span
-            class="shrink-0 text-[0.68rem]"
-            style="color: var(--ion-color-medium)"
+            class="shrink-0 text-xs"
+            style="color: var(--app-muted)"
             >{{ review.created_at | date:'mediumDate' }}</span
           >
         </div>
         <p
-          class="m-0 overflow-hidden text-[0.84rem] leading-[1.6] [-webkit-box-orient:vertical] [-webkit-line-clamp:4] [display:-webkit-box]"
+          class="m-0 overflow-hidden text-[0.875rem] leading-[1.6] [-webkit-box-orient:vertical] [-webkit-line-clamp:4] [display:-webkit-box]"
         >
-          {{ review.content }}
+          {{ review.plainContent }}
         </p>
-      </div>
+      </a>
       }
     </div>
     }

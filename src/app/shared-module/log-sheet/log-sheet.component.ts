@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { AlertController, IonModal, ModalController, Platform } from '@ionic/angular';
 import { Subscription } from 'rxjs';
-import { Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
+import { GRADE_LABEL, Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
 import { CalendarDate } from 'src/app/services/calendar-date';
 import { ToastService } from 'src/app/services/toast.service';
 import {
@@ -48,6 +48,7 @@ export class LogSheetComponent implements OnInit, OnDestroy {
   watchlistEnabled = false;
   tagsExpanded = false;
   tempWatchedAt = CalendarDate.today();
+  private initialState = '';
 
   @ViewChild('dateModal') dateModal!: IonModal;
 
@@ -83,8 +84,9 @@ export class LogSheetComponent implements OnInit, OnDestroy {
       if (this.tags.length) {
         this.tagsExpanded = true;
       }
-      this.watchedAt = this.existing.watchedAt;
+      this.watchedAt = this.existing.watchedAt ?? '';
     }
+    this.initialState = this.stateKey();
   }
 
   get posterUrl(): string {
@@ -110,20 +112,42 @@ export class LogSheetComponent implements OnInit, OnDestroy {
     return CalendarDate.today();
   }
 
+  /** Date shown in the user's locale format; storage stays YYYY-MM-DD. */
   get formattedWatchDate(): string {
-    const dateStr = (this.watchedAt || '').split('T')[0];
-    const parts = dateStr.split('-').map(Number);
-    if (parts.length < 3 || !parts[0]) return 'Select date';
-    const [year, month, day] = parts;
-    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
+    return this.formatLocal(this.watchedAt) || 'Select date';
+  }
+
+  get formattedTempDate(): string {
+    return this.formatLocal(this.tempWatchedAt);
+  }
+
+  get isEditing(): boolean {
+    return !!this.existing;
   }
 
   get saveLabel(): string {
-    return this.existing ? 'Save Log' : 'Save Entry';
+    return this.existing ? 'Save changes' : 'Save';
+  }
+
+  get sheetEyebrow(): string {
+    return this.existing ? 'Edit log' : 'Log';
+  }
+
+  /** New logs can always be saved; edits only once something changed. */
+  get canSave(): boolean {
+    return !this.existing || this.stateKey() !== this.initialState;
+  }
+
+  get gradeAnnouncement(): string {
+    return this.grade ? `Grade: ${GRADE_LABEL[this.grade]}` : 'Grade cleared';
+  }
+
+  onGradeChange(grade: Grade | null): void {
+    this.grade = grade;
+  }
+
+  setToday(): void {
+    this.tempWatchedAt = this.today;
   }
 
   addTag(): void {
@@ -144,7 +168,7 @@ export class LogSheetComponent implements OnInit, OnDestroy {
   }
 
   openDatePicker(): void {
-    this.tempWatchedAt = this.watchedAt;
+    this.tempWatchedAt = this.watchedAt || this.today;
     this.dateModal.present();
   }
 
@@ -188,26 +212,38 @@ export class LogSheetComponent implements OnInit, OnDestroy {
       this.userData.removeFromWatchlist(this.item.media_type, this.item.id);
     }
 
+    const gradePart = this.grade ? ` · ${GRADE_LABEL[this.grade]}` : '';
+    const verb = this.existing ? 'Updated' : 'Logged';
     await this.modalCtrl.dismiss();
-    this.toast.showToast('Log saved.');
+    this.toast.showToast(`${verb} ${this.displayTitle}${gradePart}`, undefined, 'success');
   }
 
   async removeLog(): Promise<void> {
-    if (!this.existing) {
+    const removed = this.existing;
+    if (!removed) {
       return;
     }
+    const when = removed.watchedAt ? ` from ${this.formatLocal(removed.watchedAt)}` : '';
     const alert = await this.alertCtrl.create({
-      header: 'Remove log?',
-      message: 'This will remove the watched entry.',
+      header: 'Remove this log?',
+      message: `Your log of ${this.displayTitle}${when}, including its grade, review and tags, will be removed. The title stays on your watchlist if it is there.`,
       buttons: [
-        { text: 'Cancel', role: 'cancel' },
+        { text: 'Keep log', role: 'cancel' },
         {
-          text: 'Remove',
+          text: 'Remove log',
           role: 'destructive',
           handler: async () => {
-            this.userData.removeWatched(this.item.media_type, this.item.id);
+            this.userData.removeWatched(this.item.media_type, this.item.id, removed.entryId);
             await this.modalCtrl.dismiss();
-            this.toast.showToast('Log removed.');
+            this.toast.showActionToast(
+              'Log removed',
+              'Undo',
+              () => {
+                this.userData.logEntry({ ...removed });
+              },
+              6000,
+              'success',
+            );
           },
         },
       ],
@@ -232,5 +268,26 @@ export class LogSheetComponent implements OnInit, OnDestroy {
       release_date: this.item.release_date,
       first_air_date: this.item.first_air_date,
     };
+  }
+
+  private formatLocal(dateStr: string | null | undefined): string {
+    const parts = CalendarDate.parse(dateStr);
+    if (!parts) {
+      return '';
+    }
+    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+      new Date(parts.year, parts.month - 1, parts.day),
+    );
+  }
+
+  private stateKey(): string {
+    return JSON.stringify([
+      this.grade,
+      this.rewatch,
+      this.review,
+      this.tags,
+      this.watchedAt,
+      this.watchlistEnabled,
+    ]);
   }
 }

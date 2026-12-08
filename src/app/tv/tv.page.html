@@ -5,8 +5,8 @@
     </ion-buttons>
     <ion-title>{{ show?.name || '' }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="clear" (click)="share()">
-        <ion-icon slot="icon-only" name="share-outline"></ion-icon>
+      <ion-button fill="clear" aria-label="Share" (click)="share()">
+        <ion-icon slot="icon-only" name="share-outline" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -15,23 +15,24 @@
 <ion-content>
   <!-- Loading -->
   @if (isLoading) {
-  <div class="ion-padding">
-    <ion-skeleton-text
-      animated
-      style="width: 100%; height: 300px; border-radius: 0; margin-bottom: 12px"
-    ></ion-skeleton-text>
-    <ion-skeleton-text
-      animated
-      style="width: 60%; height: 28px; margin-bottom: 8px"
-    ></ion-skeleton-text>
-    <ion-skeleton-text
-      animated
-      style="width: 40%; height: 16px; margin-bottom: 12px"
-    ></ion-skeleton-text>
-    <ion-skeleton-text
-      animated
-      style="width: 100%; height: 80px"
-    ></ion-skeleton-text>
+  <div aria-busy="true" aria-label="Loading details" role="status">
+    <div class="flex w-full items-end gap-3.5 p-4" style="min-height: 220px; background: var(--app-bg-secondary)">
+      <ion-skeleton-text animated class="m-0 h-36 w-24 shrink-0 rounded-lg"></ion-skeleton-text>
+      <div class="flex-1">
+        <ion-skeleton-text animated class="mb-2 h-6 w-[80%]"></ion-skeleton-text>
+        <ion-skeleton-text animated class="mb-2 h-3 w-[55%]"></ion-skeleton-text>
+        <ion-skeleton-text animated class="h-3 w-[40%]"></ion-skeleton-text>
+      </div>
+    </div>
+    <div class="flex gap-2 px-4 pt-3">
+      <ion-skeleton-text animated class="m-0 h-11 flex-1 rounded-full"></ion-skeleton-text>
+      <ion-skeleton-text animated class="m-0 h-11 flex-1 rounded-full"></ion-skeleton-text>
+    </div>
+    <div class="px-4 pt-4">
+      <ion-skeleton-text animated class="mb-2 h-3.5 w-full"></ion-skeleton-text>
+      <ion-skeleton-text animated class="mb-2 h-3.5 w-full"></ion-skeleton-text>
+      <ion-skeleton-text animated class="mb-2 h-3.5 w-[70%]"></ion-skeleton-text>
+    </div>
   </div>
   } @if (!isLoading && show) {
   <!-- Hero: backdrop with content overlaid (crossfading slideshow) -->
@@ -274,7 +275,7 @@
         }
       </div>
       @for (review of reviews | slice:0:3; track review) {
-      <div
+      <a
         class="review-card"
         [routerLink]="['/tv', show.id, 'reviews']"
         [queryParams]="{ reviewId: review.id }"
@@ -301,8 +302,8 @@
           <div class="review-author-meta">
             <span class="review-author">{{ review.author }}</span>
             @if (review.author_details?.rating) {
-            <span class="review-rating">
-              ⭐ {{ review.author_details.rating }}/10
+            <span class="review-rating" [attr.aria-label]="'Reviewer score ' + review.author_details.rating + ' out of 10'">
+              Score {{ review.author_details.rating }}/10
             </span>
             }
           </div>
@@ -310,8 +311,8 @@
             >{{ review.created_at | date:'mediumDate' }}</span
           >
         </div>
-        <p class="review-content">{{ review.content }}</p>
-      </div>
+        <p class="review-content">{{ review.plainContent }}</p>
+      </a>
       }
     </div>
     }

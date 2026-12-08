@@ -1,7 +1,7 @@
-<div class="velocity-card" role="region" aria-label="Monthly activity chart">
+<div class="velocity-card" role="region" [attr.aria-label]="summary">
   <div class="velocity-header">
     <div>
-      <h3 class="velocity-title">{{ selectedYear && selectedYear !== 'all' ? ('Monthly activity in ' + selectedYear) : 'Monthly activity' }}</h3>
+      <h2 class="velocity-title">{{ selectedYear && selectedYear !== 'all' ? ('Monthly activity in ' + selectedYear) : 'Monthly activity' }}</h2>
       <span class="velocity-subtitle">{{ total12MonthWatched }} logged {{ selectedYear && selectedYear !== 'all' ? ('in ' + selectedYear) : 'in past year' }}</span>
     </div>
     <div class="velocity-chips">
@@ -15,7 +15,7 @@
       <div
         class="bar-column"
         [class.bar-column--peak]="bar.isPeak"
-        [attr.aria-label]="bar.label + ': ' + bar.count + ' films'"
+        [attr.aria-label]="bar.label + ': ' + bar.count + (bar.count === 1 ? ' title' : ' titles')"
         tabindex="0"
       >
         <span class="bar-count" [class.bar-count--visible]="bar.count > 0">
@@ -44,7 +44,7 @@
   @if (undatedCount > 0) {
   <div class="velocity-footnote">
     <ion-icon name="information-circle-outline" class="footnote-icon"></ion-icon>
-    <span>{{ undatedCount }} films without a watch date are not shown in timeline charts</span>
+    <span>{{ undatedCount }} titles without a watch date are not shown in timeline charts</span>
   </div>
   }
 </div>

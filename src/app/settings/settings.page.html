@@ -8,335 +8,133 @@
 </ion-header>
 
 <ion-content>
-  <!-- APPEARANCE -->
-  <div class="px-4 pb-2 pt-4">
-    <p
-      class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--app-muted)"
-    >
-      Appearance
-    </p>
-
-    <div
-      class="settings-card settings-stack settings-stack--toggle rounded-xl border px-3 py-3"
-      style="border-color: var(--app-border)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Fade watched</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Dims poster art for titles you've logged
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
+  <section class="settings-section" aria-labelledby="sec-appearance">
+    <h2 class="settings-label" id="sec-appearance">Appearance</h2>
+    <div class="settings-group">
+      <label class="settings-row settings-row--toggle" for="fade-watched">
+        <span class="settings-row__text">
+          <span class="settings-row__title">Fade watched</span>
+          <span class="settings-row__desc">Dim the poster of every title you've marked as watched, so new ones stand out.</span>
+        </span>
         <ion-toggle
+          id="fade-watched"
+          aria-label="Fade watched"
           [checked]="settings.fadeWatched"
           (ionChange)="setFadeWatched($event.detail.checked)"
         ></ion-toggle>
-      </div>
+      </label>
     </div>
-  </div>
+  </section>
 
-  <div
-    class="mx-4 border-t"
-    style="border-color: var(--app-border)"
-  ></div>
-
-  <!-- DATA -->
-  <div class="px-4 pb-2 pt-4">
-    <p
-      class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--app-muted)"
-    >
-      Data
-    </p>
-
-    <!-- Letterboxd Interoperability -->
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="importLetterboxd()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold text-primary">Import from Letterboxd</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Import your diary, grades, reviews and watchlist (.zip or .csv)
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="film-outline"
-          class="text-primary text-lg"
-        ></ion-icon>
-      </div>
-    </button>
-
-    @if (hasLetterboxdBackup) {
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border border-warning/50 bg-warning/5 px-3 py-3 text-left transition-colors hover:bg-warning/10"
-      (click)="undoLetterboxdImport()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold text-warning">Undo Last Letterboxd Import</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Revert your collection back to the pre-import backup snapshot
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="arrow-undo-outline"
-          class="text-warning text-lg"
-        ></ion-icon>
-      </div>
-    </button>
-    }
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="exportLetterboxdZip()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Export to Letterboxd (ZIP)</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Download standard diary.csv, ratings.csv &amp; watchlist.csv archive
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="archive-outline"
-          style="color: var(--app-muted)"
-        ></ion-icon>
-      </div>
-    </button>
-
-    @if (missingMetadataCount > 0) {
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="startMetadataBackfill()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Sync Metadata for Offline Analytics</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          {{ missingMetadataCount }} titles can be cached for offline stats &amp; genres
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="sync-outline"
-          style="color: var(--app-muted)"
-        ></ion-icon>
-      </div>
-    </button>
-    }
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="exportData()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Export my data</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Download a JSON backup of all your data
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="download-outline"
-          style="color: var(--app-muted)"
-        ></ion-icon>
-      </div>
-    </button>
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="importData()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Import data</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Restore from a previously exported JSON file
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="cloud-upload-outline"
-          style="color: var(--app-muted)"
-        ></ion-icon>
-      </div>
-    </button>
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="clearWatchLog()"
-    >
-      <div class="settings-stack__header">
-        <p
-          class="m-0 text-[0.88rem] font-semibold"
-          style="color: var(--ion-color-danger)"
-        >
-          Clear watch log
-        </p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Remove all watched entries
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="trash-outline"
-          style="color: var(--ion-color-danger)"
-        ></ion-icon>
-      </div>
-    </button>
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="clearAllData()"
-    >
-      <div class="settings-stack__header">
-        <p
-          class="m-0 text-[0.88rem] font-semibold"
-          style="color: var(--ion-color-danger)"
-        >
-          Clear all data
-        </p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          Reset everything including settings
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="alert-circle-outline"
-          style="color: var(--ion-color-danger)"
-        ></ion-icon>
-      </div>
-    </button>
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle mt-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--app-border)"
-      (click)="editTmdbApiKey()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">TMDb API Key</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--app-muted)"
-        >
-          {{ settings.tmdbApiKey ? 'Custom key configured' : 'Using bundled default key' }}
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="key-outline"
-          style="color: var(--app-muted)"
-        ></ion-icon>
-      </div>
-    </button>
-  </div>
-
-  <div
-    class="mx-4 border-t"
-    style="border-color: var(--app-border)"
-  ></div>
-
-  <!-- ABOUT -->
-  <div class="px-4 pb-2 pt-4">
-    <p
-      class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--app-muted)"
-    >
-      About
-    </p>
-
-    <div
-      class="settings-card settings-stack settings-stack--toggle mb-2 rounded-xl border px-3 py-3"
-      style="border-color: var(--app-border)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">App version</p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <span class="text-[0.82rem]" style="color: var(--app-muted)"
-          >{{ appVersion }}</span
-        >
-      </div>
+  <section class="settings-section" aria-labelledby="sec-your">
+    <h2 class="settings-label" id="sec-your">Your data</h2>
+    <div class="settings-group">
+      <button type="button" class="settings-row" (click)="importLetterboxd()">
+        <span class="settings-row__text">
+          <span class="settings-row__title">Import from Letterboxd</span>
+          <span class="settings-row__desc">ZIP or CSV export from Letterboxd, up to 100 MB</span>
+        </span>
+        <ion-icon name="film-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+      </button>
+      @if (hasLetterboxdBackup) {
+        <button type="button" class="settings-row" (click)="undoLetterboxdImport()">
+          <span class="settings-row__text">
+            <span class="settings-row__title">Undo last Letterboxd import</span>
+            <span class="settings-row__desc">Go back to how your data was right before that import</span>
+          </span>
+          <ion-icon name="arrow-undo-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+        </button>
+      }
+      <button type="button" class="settings-row" (click)="exportLetterboxdZip()">
+        <span class="settings-row__text">
+          <span class="settings-row__title">Export to Letterboxd</span>
+          <span class="settings-row__desc">Downloads a ZIP with diary.csv, ratings.csv and watchlist.csv</span>
+        </span>
+        <ion-icon name="archive-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+      </button>
+      @if (missingMetadataCount > 0) {
+        <button type="button" class="settings-row" (click)="startMetadataBackfill()">
+          <span class="settings-row__text">
+            <span class="settings-row__title">Sync metadata for offline stats</span>
+            <span class="settings-row__desc">{{ missingMetadataCount }} titles can be saved for offline stats and genres</span>
+          </span>
+          <ion-icon name="sync-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+        </button>
+      }
+      <button type="button" class="settings-row" (click)="exportData()">
+        <span class="settings-row__text">
+          <span class="settings-row__title">Export backup</span>
+          <span class="settings-row__desc">Downloads a .json backup of all your data</span>
+        </span>
+        <ion-icon name="download-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+      </button>
+      <button type="button" class="settings-row" (click)="importData()">
+        <span class="settings-row__text">
+          <span class="settings-row__title">Restore backup</span>
+          <span class="settings-row__desc">A .json backup exported from this app</span>
+        </span>
+        <ion-icon name="cloud-upload-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+      </button>
     </div>
+  </section>
 
-    <div
-      class="settings-card mb-2 flex flex-col items-center rounded-xl border px-3 py-5"
-      style="border-color: var(--app-border)"
-    >
-      <a
-        href="https://www.themoviedb.org"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="mb-1 block"
-      >
-        <img
-          src="assets/tmdb-logo.svg"
-          alt="TMDB"
-          class="h-9 opacity-90 transition-opacity hover:opacity-100"
-        />
-      </a>
-      <p
-        class="m-0 text-center text-[0.8rem]"
-        style="color: var(--app-muted)"
-      >
-        This product uses the TMDB API but is not endorsed or certified by
-        <a
-          href="https://www.themoviedb.org"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="color: var(--ion-color-primary)"
-        >
-          TMDB
+  <section class="settings-section" aria-labelledby="sec-tmdb">
+    <h2 class="settings-label" id="sec-tmdb">TMDB</h2>
+    <div class="settings-group">
+      <button type="button" class="settings-row" (click)="editTmdbApiKey()">
+        <span class="settings-row__text">
+          <span class="settings-row__title">API key</span>
+          <span class="settings-row__desc">{{ apiKeyStatus }}</span>
+        </span>
+        <ion-icon name="chevron-forward-outline" class="settings-row__icon" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-section" aria-labelledby="sec-danger">
+    <h2 class="settings-label" id="sec-danger">Danger zone</h2>
+    <div class="settings-group settings-group--danger">
+      <button type="button" class="settings-row" (click)="clearWatchLog()">
+        <span class="settings-row__text">
+          <span class="settings-row__title" style="color: var(--ion-color-danger)">Clear watch log</span>
+          <span class="settings-row__desc">Deletes all watched entries and episode progress. Watchlist and settings are kept.</span>
+        </span>
+        <ion-icon name="trash-outline" class="settings-row__icon" style="color: var(--ion-color-danger)" aria-hidden="true"></ion-icon>
+      </button>
+      <button type="button" class="settings-row" (click)="clearAllData()">
+        <span class="settings-row__text">
+          <span class="settings-row__title" style="color: var(--ion-color-danger)">Clear all data</span>
+          <span class="settings-row__desc">Deletes everything stored in this app, including settings and your API key.</span>
+        </span>
+        <ion-icon name="alert-circle-outline" class="settings-row__icon" style="color: var(--ion-color-danger)" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-section" aria-labelledby="sec-about">
+    <h2 class="settings-label" id="sec-about">About</h2>
+    <div class="settings-group">
+      <div class="settings-row">
+        <span class="settings-row__text"><span class="settings-row__title">Version</span></span>
+        <span class="settings-row__value">{{ appVersion }}</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row__text">
+          <span class="settings-row__title">Credits</span>
+          <span class="settings-row__desc">A fork of Open Movie Tracker by r-shafi.</span>
+        </span>
+      </div>
+      <div class="settings-row settings-row--tmdb">
+        <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" aria-label="TMDB (opens in a new tab)">
+          <img src="assets/tmdb-logo.svg" alt="TMDB" class="h-8" />
         </a>
-        .
-      </p>
+        <p class="settings-row__desc m-0">
+          This product uses the TMDB API but is not endorsed or certified by
+          <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" style="color: var(--ion-color-primary)">TMDB</a>.
+        </p>
+      </div>
     </div>
-
-    <div
-      class="settings-card mb-2 rounded-xl border px-3 py-3"
-      style="border-color: var(--app-border)"
-    >
-      <p class="m-0 text-[0.88rem] font-semibold">Credits</p>
-      <p class="m-0 mt-[2px] text-[0.7rem]" style="color: var(--app-muted)">
-        A fork of Open Movie Tracker by r-shafi.
-      </p>
-    </div>
-  </div>
+  </section>
 
   <div class="h-12"></div>
 </ion-content>

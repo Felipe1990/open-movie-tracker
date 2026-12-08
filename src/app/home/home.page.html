@@ -2,7 +2,7 @@
   <ion-toolbar>
     <ion-title class="font-bold">Open Movie Tracker</ion-title>
     <ion-buttons slot="end">
-      <ion-button routerLink="/settings">
+      <ion-button routerLink="/settings" aria-label="Settings">
         <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -61,16 +61,20 @@
       seeAllRoute="/profile/watchlist"
     ></app-media-carousel>
     } @else {
-    <div class="pb-2">
-      <h2
-        class="m-0 px-4 pb-2 pt-4 text-base font-bold"
-        style="color: var(--ion-text-color)"
-      >
-        Watchlist
-      </h2>
-      <p class="m-0 px-4 text-sm" style="color: var(--ion-color-medium)">
-        Nothing here yet. Tap the bookmark on any movie or show to add it.
-      </p>
+    <h2
+      class="m-0 px-4 pb-2 pt-4 text-base font-bold"
+      style="color: var(--app-text)"
+    >
+      Watchlist
+    </h2>
+    <div class="px-4 pb-4">
+      <app-empty-state
+        icon="bookmark-outline"
+        heading="Your watchlist is empty"
+        description="Tap Watchlist on any movie or show to save it for later."
+        actionLabel="Browse Discover"
+        actionLink="/discover"
+      ></app-empty-state>
     </div>
     }
   </div>

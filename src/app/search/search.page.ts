@@ -11,6 +11,9 @@ import {
 } from 'rxjs/operators';
 import { TmdbService } from '../services/tmdb.service';
 import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
+import { RecentSearchesService } from '../services/recent-searches.service';
+
+export type ResultFilter = 'all' | 'movie' | 'tv' | 'person';
 
 @Component({
   selector: 'app-search',
@@ -30,11 +33,25 @@ export class SearchPage implements OnDestroy {
   errorRetryable = true;
   errorKind: TmdbErrorKind | null = null;
 
+  filter: ResultFilter = 'all';
+  recent: string[] = [];
+  readonly filters: { key: ResultFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'movie', label: 'Movies' },
+    { key: 'tv', label: 'TV' },
+    { key: 'person', label: 'People' },
+  ];
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5];
+
   private forceRerun = false;
   private searchSubject = new Subject<string>();
   private searchSub: Subscription;
 
-  constructor(private tmdb: TmdbService) {
+  constructor(
+    private tmdb: TmdbService,
+    private recentSearches: RecentSearchesService,
+  ) {
+    this.recent = this.recentSearches.getAll();
     this.searchSub = this.searchSubject
       .pipe(
         map((q) => (q || '').trim()),
@@ -80,6 +97,10 @@ export class SearchPage implements OnDestroy {
       });
   }
 
+  ionViewWillEnter() {
+    this.recent = this.recentSearches.getAll();
+  }
+
   ionViewDidEnter() {
     this.searchbar?.setFocus();
   }
@@ -89,8 +110,65 @@ export class SearchPage implements OnDestroy {
   }
 
   onSearch(value: string | null | undefined) {
-    this.query = value || '';
+    const next = value || '';
+    if (next.trim() !== this.query.trim()) {
+      this.filter = 'all';
+    }
+    this.query = next;
     this.searchSubject.next(this.query);
+  }
+
+  /** Runs a recent query again. */
+  useRecent(q: string) {
+    this.onSearch(q);
+    this.searchbar?.setFocus();
+  }
+
+  removeRecent(q: string, event: Event) {
+    event.stopPropagation();
+    this.recentSearches.remove(q);
+    this.recent = this.recentSearches.getAll();
+  }
+
+  clearRecent() {
+    this.recentSearches.clear();
+    this.recent = [];
+  }
+
+  /** Remembers the query that led to an opened result. */
+  onOpenResult() {
+    this.recentSearches.add(this.query);
+    this.recent = this.recentSearches.getAll();
+  }
+
+  setFilter(f: ResultFilter) {
+    this.filter = f;
+  }
+
+  count(f: ResultFilter): number {
+    return f === 'all'
+      ? this.results.length
+      : this.results.filter((r) => this.typeOf(r) === f).length;
+  }
+
+  get filtered(): any[] {
+    return this.filter === 'all'
+      ? this.results
+      : this.results.filter((r) => this.typeOf(r) === this.filter);
+  }
+
+  get showRecent(): boolean {
+    return (
+      this.query.trim().length < 2 && !this.isLoading && !this.errorKind
+    );
+  }
+
+  private typeOf(item: any): ResultFilter {
+    return item.media_type === 'tv'
+      ? 'tv'
+      : item.media_type === 'person'
+        ? 'person'
+        : 'movie';
   }
 
   /** Re-runs the current query after a failure. */
@@ -133,13 +211,8 @@ export class SearchPage implements OnDestroy {
 
   getSubtitle(item: any): string {
     if (item.media_type === 'person') {
-      return item.known_for_department || 'Person';
+      return item.known_for_department || '';
     }
-    const year = (item.release_date || item.first_air_date || '').substring(
-      0,
-      4,
-    );
-    const label = item.media_type === 'tv' ? 'TV Show' : 'Movie';
-    return `${label}${year ? ' · ' + year : ''}`;
+    return (item.release_date || item.first_air_date || '').substring(0, 4);
   }
 }

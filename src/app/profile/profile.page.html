@@ -12,20 +12,28 @@
 <ion-content>
   <!-- Library -->
   <div class="px-4 pt-3 pb-2">
-    <p class="section-title mb-2">Library</p>
+    <h2 class="section-title mb-2">Library</h2>
     <div class="library-grid">
-      <app-list-card
-        title="Watched"
-        [count]="watchedCount"
-        [posters]="watchedPosters"
-        [routerLink]="['/profile/watched']"
-      ></app-list-card>
-      <app-list-card
-        title="Watchlist"
-        [count]="watchlistCount"
-        [posters]="watchlistPosters"
-        [routerLink]="['/profile/watchlist']"
-      ></app-list-card>
+      @for (c of libraryCards; track c.title) {
+      <a
+        class="lib-card"
+        [routerLink]="c.link"
+        [attr.aria-label]="c.title + ', ' + c.count + (c.count === 1 ? ' title' : ' titles')"
+      >
+        <div class="lib-posters" aria-hidden="true">
+          @for (url of c.posters; track $index) {
+          <img [src]="url" alt="" loading="lazy" />
+          }
+          @for (p of c.placeholders; track $index) {
+          <div class="lib-placeholder"><ion-icon [name]="c.icon"></ion-icon></div>
+          }
+        </div>
+        <div class="lib-body">
+          <span class="lib-count">{{ c.count }}</span>
+          <span class="lib-title">{{ c.title }}</span>
+        </div>
+      </a>
+      }
     </div>
   </div>
 
@@ -34,7 +42,7 @@
     <app-enrichment-bar></app-enrichment-bar>
 
     <div class="analytics-toolbar">
-      <p class="section-title">Analytics</p>
+      <h2 class="section-title">Analytics</h2>
       @if (stats.availableYears.length > 0) {
       <div class="year-select-container">
         <select
@@ -54,10 +62,21 @@
     </div>
 
     @if (watchedCount === 0) {
-    <div class="stat-card empty-card">
-      <ion-icon name="stats-chart-outline" class="empty-icon"></ion-icon>
-      <p class="m-0 text-sm font-semibold">Open any movie or show and tap Mark as watched to start seeing your stats</p>
-    </div>
+    <app-empty-state
+      icon="stats-chart-outline"
+      heading="No stats yet"
+      description="Open any movie or show and tap Mark as watched to start your stats."
+      actionLabel="Find something to watch"
+      actionLink="/discover"
+    ></app-empty-state>
+    } @else if (stats.totalWatched === 0) {
+    <app-empty-state
+      icon="calendar-outline"
+      [heading]="'Nothing logged in ' + selectedStatsYear"
+      description="Try another year or look at everything you have watched."
+      actionLabel="Show all time"
+      (action)="setStatsYear('all')"
+    ></app-empty-state>
     } @else {
     <div class="flex flex-col gap-3">
       <!-- Totals -->
@@ -65,6 +84,9 @@
         <div class="metric-tile">
           <span class="metric-val">{{ stats.totalWatched }}</span>
           <span class="metric-lbl">Titles</span>
+          @if (selectedStatsYear !== 'all') {
+          <span class="metric-delta" [attr.aria-label]="titlesDelta === null ? 'No data for the previous year' : deltaLabel()">{{ deltaLabel() }}</span>
+          }
         </div>
         <div class="metric-tile">
           <span class="metric-val">{{ stats.totalHoursEstimated }}h</span>
@@ -96,14 +118,14 @@
 
       <!-- Top genres -->
       <div class="stat-card">
-        <h3 class="stat-card-title">Top genres</h3>
+        <h2 class="stat-card-title">Top genres</h2>
         @if (topGenres.length > 0) {
         <div class="mt-3 flex flex-col gap-2.5">
           @for (g of topGenres; track g.name; let idx = $index) {
           <div>
             <div class="mb-1 flex items-center justify-between text-xs">
               <span class="font-bold">{{ g.name }}</span>
-              <span class="font-extrabold">{{ g.count }}</span>
+              <span class="font-extrabold">{{ g.count }} {{ g.count === 1 ? 'title' : 'titles' }}</span>
             </div>
             <div class="bar-track">
               <div

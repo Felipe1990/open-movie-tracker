@@ -60,6 +60,11 @@ export class PosterCardComponent implements OnChanges, OnDestroy {
     return this.userGrade ? GRADE_ICON[this.userGrade].replace('-outline', '') : '';
   }
 
+  /** Ionic colour name for the grade badge (its -contrast pair is used for the icon). */
+  get gradeColor(): 'primary' | 'danger' | 'medium' {
+    return this.userGrade === 'like' ? 'primary' : this.userGrade === 'dislike' ? 'danger' : 'medium';
+  }
+
   get userGradeLabel(): string {
     return this.userGrade ? GRADE_LABEL[this.userGrade] : '';
   }

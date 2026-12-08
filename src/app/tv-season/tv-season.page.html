@@ -4,27 +4,15 @@
       <ion-back-button [defaultHref]="'/tv/' + tvId"></ion-back-button>
     </ion-buttons>
     <ion-title>{{ season?.name || 'Season' }}</ion-title>
-    @if (!isLoading && season?.episodes?.length) {
-      <ion-buttons slot="end">
-        <ion-button
-          fill="clear"
-          (click)="toggleAllWatched()"
-          [attr.aria-label]="isAllWatched ? 'Mark season unwatched' : 'Mark season watched'"
-        >
-          <ion-icon
-            slot="icon-only"
-            [name]="isAllWatched ? 'checkmark-circle' : 'checkmark-circle-outline'"
-            [color]="isAllWatched ? 'primary' : 'medium'"
-          ></ion-icon>
-        </ion-button>
-      </ion-buttons>
-    }
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
   @if (isLoading) {
-    <div class="ion-padding">
+    <div class="ion-padding" role="status" aria-label="Loading episodes">
+      <ion-skeleton-text animated style="width: 50%; height: 14px; margin-bottom: 10px"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 100%; height: 6px; margin-bottom: 14px"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 100%; height: 44px; border-radius: 22px; margin-bottom: 16px"></ion-skeleton-text>
       @for (s of [0,1,2,3,4]; track s) {
         <ion-skeleton-text
           animated
@@ -41,7 +29,21 @@
       </p>
       <ion-progress-bar
         [value]="season.episodes?.length ? watchedCount / season.episodes.length : 0"
+        aria-label="Season progress"
       ></ion-progress-bar>
+      @if (season.episodes?.length) {
+        <ion-button
+          class="mark-all-btn"
+          expand="block"
+          fill="outline"
+          size="default"
+          (click)="toggleAllWatched()"
+          [attr.aria-label]="isAllWatched ? 'Unmark all episodes as watched' : 'Mark all episodes as watched'"
+        >
+          <ion-icon slot="start" [name]="isAllWatched ? 'close-circle-outline' : 'checkmark-done-outline'"></ion-icon>
+          {{ isAllWatched ? 'Unmark all' : 'Mark all watched' }}
+        </ion-button>
+      }
     </div>
     <ion-list>
       @for (ep of season.episodes; track ep) {
@@ -58,13 +60,15 @@
               {{ ep.air_date | date:'mediumDate' }}
               @if (ep.vote_average) {
                 <span>
-                  · ⭐ {{ ep.vote_average | number:'1.1-1' }}</span
+                  · Score {{ ep.vote_average | number:'1.1-1' }}</span
                   >
                 }
               </p>
             </ion-label>
             <ion-checkbox
               slot="end"
+              class="ep-check"
+              [attr.aria-label]="(isEpisodeWatched(season.season_number, ep.episode_number) ? 'Unmark episode ' : 'Mark episode ') + ep.episode_number + (isEpisodeWatched(season.season_number, ep.episode_number) ? ' as not watched' : ' watched')"
               [checked]="isEpisodeWatched(season.season_number, ep.episode_number)"
               (ionChange)="toggleEpisode(ep)"
               >

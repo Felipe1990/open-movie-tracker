@@ -17,10 +17,11 @@ export class LogSheetService {
     this.modal = await this.modalCtrl.create({
       component: LogSheetComponent,
       componentProps: { item },
-      breakpoints: [0, 0.75, 0.96],
-      initialBreakpoint: 0.75,
+      breakpoints: [0, 0.96],
+      initialBreakpoint: 0.96,
       handle: true,
-      backdropBreakpoint: 0.3,
+      handleBehavior: 'cycle',
+      backdropDismiss: true,
       cssClass: 'log-sheet-modal',
     });
 

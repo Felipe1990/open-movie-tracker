@@ -4,8 +4,8 @@
       <ion-img [src]="posterUrl" [alt]="displayTitle" class="poster"></ion-img>
 
       <div class="hero-content">
-        <p class="eyebrow">Log</p>
-        <h2 class="title">{{ displayTitle }}</h2>
+        <p class="eyebrow">{{ sheetEyebrow }}</p>
+        <h2 class="title" id="log-sheet-title">{{ displayTitle }}</h2>
         <p class="meta">
           {{ yearLabel || "Unknown year" }} ·
           {{ item?.media_type === "tv" ? "TV Series" : "Movie" }}
@@ -44,17 +44,19 @@
         </div>
 
         <div class="section-block">
-          <p class="section-title">Your grade</p>
+          <h3 class="section-title">Your grade</h3>
           <app-grade-picker
             [grade]="grade"
-            (gradeChange)="grade = $event"
+            (gradeChange)="onGradeChange($event)"
           ></app-grade-picker>
+          <p class="sr-only" aria-live="polite">{{ gradeAnnouncement }}</p>
+          <p class="hint">Tap the selected grade again to clear it.</p>
         </div>
 
         <div class="section-block">
           <div class="section-heading">
-            <p class="section-title">Review</p>
-            <span class="meta-inline">{{ reviewLength }}/1000</span>
+            <h3 class="section-title">Review</h3>
+            <span class="meta-inline" aria-hidden="true">{{ reviewLength }}/1000</span>
           </div>
           <div class="review-field">
             <ion-textarea
@@ -62,6 +64,7 @@
               [maxlength]="1000"
               [autoGrow]="true"
               mode="md"
+              aria-label="Review"
               placeholder="What stood out to you?"
             ></ion-textarea>
           </div>
@@ -72,9 +75,10 @@
             <button
               type="button"
               class="tags-toggle-btn"
+              [attr.aria-expanded]="tagsExpanded"
               (click)="tagsExpanded = !tagsExpanded"
             >
-              <p class="section-title">Tags</p>
+              <span class="section-title">Tags</span>
               @if (tags.length) {
                 <span class="tag-count-badge">{{ tags.length }}</span>
               }
@@ -98,7 +102,11 @@
                     <ion-label>{{ tag }}</ion-label>
                     <ion-icon
                       name="close-circle"
+                      role="button"
+                      tabindex="0"
+                      [attr.aria-label]="'Remove tag ' + tag"
                       (click)="removeTag(tag)"
+                      (keydown.enter)="removeTag(tag)"
                     ></ion-icon>
                   </ion-chip>
                 }
@@ -106,6 +114,7 @@
             }
             <ion-input
               [(ngModel)]="tagInput"
+              aria-label="Add tags, comma separated"
               placeholder="Add tags (comma separated)"
               mode="md"
               (keyup.enter)="addTag()"
@@ -114,8 +123,8 @@
         </div>
 
         <div class="section-block">
-          <button type="button" class="date-row" (click)="openDatePicker()">
-            <p class="section-title">Date watched</p>
+          <button type="button" class="date-row" aria-haspopup="dialog" (click)="openDatePicker()">
+            <span class="section-title">Date watched</span>
             <div class="date-row-right">
               <span class="date-value">{{ formattedWatchDate }}</span>
               <ion-icon name="chevron-forward" class="chevron-icon"></ion-icon>
@@ -124,33 +133,40 @@
         </div>
       </section>
 
-    @if (existing) {
+    <div class="sticky-actions flex gap-2">
       <ion-button
         expand="block"
-        color="danger"
-        fill="clear"
-        size="small"
-        class="remove-button"
-        (click)="removeLog()"
-      >
-        Remove log
-      </ion-button>
-    }
-
-    <div class="flex gap-2">
-      <ion-button
-        expand="block"
-        class="flex-1"
+        class="flex-1 action-btn"
         fill="outline"
         color="medium"
         (click)="cancel()"
       >
         Cancel
       </ion-button>
-      <ion-button expand="block" class="flex-1" (click)="save()">
+      <ion-button
+        expand="block"
+        class="flex-1 action-btn"
+        [disabled]="!canSave"
+        (click)="save()"
+      >
         {{ saveLabel }}
       </ion-button>
     </div>
+
+    @if (existing) {
+      <div class="danger-zone">
+        <ion-button
+          expand="block"
+          color="danger"
+          fill="outline"
+          class="action-btn"
+          (click)="removeLog()"
+        >
+          <ion-icon slot="start" name="trash-outline"></ion-icon>
+          Remove log
+        </ion-button>
+      </div>
+    }
   </div>
 </ion-content>
 
@@ -158,10 +174,15 @@
   <ng-template>
     <div class="date-modal-inner">
       <div class="date-modal-header">
-        <span class="date-modal-title">Date Watched</span>
+        <span class="date-modal-title">Date watched</span>
+        <span class="date-modal-selected">{{ formattedTempDate }}</span>
+        <button type="button" class="date-modal-today" (click)="setToday()">
+          Today
+        </button>
       </div>
       <ion-datetime
         presentation="date"
+        [firstDayOfWeek]="1"
         [value]="tempWatchedAt"
         [max]="today"
         (ionChange)="onTempDateChange($event.detail.value)"

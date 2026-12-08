@@ -51,12 +51,13 @@ html:root {
   --ion-color-warning-tint: #d3d9de;
 
   // ── Danger → Primary Red (always red regardless of active primary) ────────
-  --ion-color-danger: #d90429;
-  --ion-color-danger-rgb: 217, 4, 41;
-  --ion-color-danger-contrast: #ced4da;
-  --ion-color-danger-contrast-rgb: 206, 212, 218;
-  --ion-color-danger-shade: #bf0324;
-  --ion-color-danger-tint: #dd1e3e;
+  // Light red so red text stays >= 4.5:1 on --app-bg and --app-bg-secondary (dark).
+  --ion-color-danger: #ff7b7b;
+  --ion-color-danger-rgb: 255, 123, 123;
+  --ion-color-danger-contrast: #212529;
+  --ion-color-danger-contrast-rgb: 33, 37, 41;
+  --ion-color-danger-shade: #e06c6c;
+  --ion-color-danger-tint: #ff8888;
 
   // ── Dark → Background Base ─────────────────────────────────────────────────
   --ion-color-dark: #212529;
@@ -129,7 +130,8 @@ html:root {
   --app-text: #ced4da;
   --app-text-rgb: 206, 212, 218;
   --app-border: rgba(52, 58, 64, 0.7);
-  --app-muted: rgba(206, 212, 218, 0.55);
+  // 0.78 keeps muted text >= 4.5:1 (WCAG AA) on both --app-bg and --app-bg-secondary.
+  --app-muted: rgba(206, 212, 218, 0.78);
 
   --app-shell-surface: rgba(52, 58, 64, 0.9);
   --app-shell-border: rgba(52, 58, 64, 0.7);
@@ -138,6 +140,21 @@ html:root {
 }
 
 html.light, body.light {
+  // Darker green and red so text, outlines and icons stay >= 4.5:1 on the
+  // light surfaces; filled buttons use white text on them.
+  --ion-color-primary: #2d7a4b;
+  --ion-color-primary-rgb: 45, 122, 75;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #286b42;
+  --ion-color-primary-tint: #428759;
+  --ion-color-danger: #c1121f;
+  --ion-color-danger-rgb: 193, 18, 31;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #aa101b;
+  --ion-color-danger-tint: #c72a35;
+
   --ion-color-dark: #f8f9fa;
   --ion-color-dark-rgb: 248, 249, 250;
   --ion-color-dark-contrast: #212529;
@@ -187,7 +204,8 @@ html.light, body.light {
   --app-text: #212529;
   --app-text-rgb: 33, 37, 41;
   --app-border: rgba(108, 117, 125, 0.25);
-  --app-muted: rgba(33, 37, 41, 0.6);
+  // 0.7 keeps muted text >= 4.5:1 (WCAG AA) on --app-bg and --app-bg-secondary.
+  --app-muted: rgba(33, 37, 41, 0.7);
 
   --app-shell-surface: rgba(255, 255, 255, 0.95);
   --app-shell-border: rgba(108, 117, 125, 0.2);

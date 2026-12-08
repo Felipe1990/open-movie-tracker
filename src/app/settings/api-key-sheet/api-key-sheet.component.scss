@@ -1,0 +1,20 @@
+.api-key-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-bg-secondary);
+  color: var(--app-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+
+.api-key-input::placeholder {
+  color: var(--app-muted);
+}
+
+.api-key-input--error {
+  border-color: var(--ion-color-danger);
+}

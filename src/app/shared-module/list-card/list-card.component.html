@@ -1,5 +1,9 @@
 <div
   class="list-card shrink-0 snap-start"
+  role="link"
+  tabindex="0"
+  [attr.aria-label]="title + (count != null ? ', ' + count + ' titles' : '')"
+  (keydown.enter)="$any($event.target).click()"
   [routerLink]="routerLink"
   (click)="onClick()"
 >

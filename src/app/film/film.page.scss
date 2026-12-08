@@ -48,7 +48,7 @@
 
 .status-badge.status-default {
   background: rgba(var(--ion-color-medium-rgb), 0.2);
-  color: var(--ion-color-medium);
+  color: var(--app-muted);
 }
 
 .avatar-fallback {
@@ -75,8 +75,8 @@
   width: 200px;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--ion-color-step-50);
-  border: 1px solid var(--ion-color-step-100);
+  background: var(--app-bg-secondary);
+  border: 1px solid var(--app-border);
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -114,7 +114,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--ion-color-step-100);
+  background: var(--app-border);
   color: var(--ion-color-step-300);
   font-size: 1.2rem;
 }
@@ -153,16 +153,16 @@
 }
 
 .list-card-creator {
-  font-size: 0.68rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
 }
 
 .list-card-meta {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.65rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
   margin-top: 2px;
 }
 
@@ -171,7 +171,7 @@
 }
 
 .list-card-meta .meta-icon {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 /* Action row: keep both labels on one line at 360px */

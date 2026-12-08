@@ -8,62 +8,75 @@
 <ion-content>
   @if (total) {
   <div class="filter-bar">
-    <div class="chips">
+    <div class="chips" role="group" aria-label="Filter watched titles">
       @for (f of filters; track f) {
       <button
         type="button"
         class="chip"
         [class.active]="filter === f"
+        [attr.aria-pressed]="filter === f"
         (click)="setFilter(f)"
       >
+        @if (filter === f) {<ion-icon name="checkmark" aria-hidden="true"></ion-icon>}
         {{ FILTER_LABEL[f] }}<span class="count">{{ counts[f] }}</span>
       </button>
       }
     </div>
-    <div class="sort-toggle">
+    <div class="sort-toggle" role="group" aria-label="Sort watched titles">
       <span>Sort by</span>
       <button
         type="button"
         class="chip"
         [class.active]="sort === 'date'"
+        [attr.aria-pressed]="sort === 'date'"
         (click)="setSort('date')"
       >
+        @if (sort === 'date') {<ion-icon name="checkmark" aria-hidden="true"></ion-icon>}
         Date
       </button>
       <button
         type="button"
         class="chip"
         [class.active]="sort === 'grade'"
+        [attr.aria-pressed]="sort === 'grade'"
         (click)="setSort('grade')"
       >
+        @if (sort === 'grade') {<ion-icon name="checkmark" aria-hidden="true"></ion-icon>}
         Grade
       </button>
+    </div>
+    <div class="result-line">
+      <span aria-live="polite">{{ visibleCount }} {{ visibleCount === 1 ? 'title' : 'titles' }}</span>
+      @if (filter !== 'all') {
+      <button type="button" class="clear-btn" (click)="setFilter('all')">Clear filter</button>
+      }
     </div>
   </div>
   }
 
   <div class="px-4 pt-1 pb-5">
     @if (!total) {
-    <div class="empty mt-4">
-      <ion-icon name="eye-outline"></ion-icon>
-      <p class="mb-0">
-        Nothing watched yet. Open any movie or show and tap Mark as watched to log it.
-      </p>
-    </div>
+    <app-empty-state
+      icon="eye-outline"
+      heading="No titles watched yet"
+      description="Open any movie or show and tap Mark as watched to log it."
+      actionLabel="Browse Discover"
+      actionLink="/discover"
+    ></app-empty-state>
     } @else if (!visibleCount) {
-    <div class="empty mt-4">
-      <ion-icon name="funnel-outline"></ion-icon>
-      <p>No titles match this filter</p>
-      <ion-button fill="outline" size="small" (click)="setFilter('all')"
-        >Show all</ion-button
-      >
-    </div>
+    <app-empty-state
+      icon="funnel-outline"
+      [heading]="'No ' + FILTER_LABEL[filter] + ' titles'"
+      description="Nothing in your watched list matches this filter."
+      actionLabel="Show all"
+      (action)="setFilter('all')"
+    ></app-empty-state>
     } @else { @for (group of groups; track group.key) {
     <p class="group-title">{{ group.label }} · {{ group.rows.length }}</p>
     @for (row of group.rows; track row.key) {
     <div class="row">
       <a [routerLink]="row.link" class="row-link">
-        <img [src]="row.poster" [alt]="row.entry.title" loading="lazy" />
+        <img [src]="row.poster" alt="" loading="lazy" />
         <div class="min-w-0 flex-1">
           <p class="m-0 truncate text-[0.85rem] font-bold">
             {{ row.entry.title }}
@@ -93,6 +106,7 @@
         size="small"
         color="medium"
         class="shrink-0"
+        [attr.aria-label]="'More actions for ' + row.entry.title"
         (click)="openEntryActions($event, row)"
       >
         <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>

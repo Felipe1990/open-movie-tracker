@@ -35,7 +35,11 @@
         [src]="profileUrl"
         [alt]="person.name"
         class="person-photo"
+        role="button"
+        tabindex="0"
+        [attr.aria-label]="'View photo of ' + person.name"
         (click)="openProfileImage()"
+        (keydown.enter)="openProfileImage()"
       ></ion-img>
       <div class="person-info">
         <p class="person-kicker">
@@ -93,7 +97,7 @@
 
   @if (person.biography) {
   <section class="person-bio-card">
-    <p class="bio-title">Biography</p>
+    <h2 class="bio-title">Biography</h2>
     <p class="person-bio">{{ showFullBio ? person.biography : bioShort }}</p>
     @if (person.biography?.length > 300) {
     <ion-button
@@ -131,11 +135,12 @@
 
   <div class="credit-filters">
     <div class="filter-row">
-      <span class="filter-label">Role</span>
-      <div class="filter-chips">
+      <span class="filter-label" id="role-label">Role</span>
+      <div class="filter-chips" role="group" aria-labelledby="role-label">
         <button
           class="filter-pill"
           [class.active]="creditRole === 'all'"
+          [attr.aria-pressed]="creditRole === 'all'"
           (click)="creditRole = 'all'"
         >
           All
@@ -143,6 +148,7 @@
         <button
           class="filter-pill"
           [class.active]="creditRole === 'acting'"
+          [attr.aria-pressed]="creditRole === 'acting'"
           (click)="creditRole = 'acting'"
         >
           Acting
@@ -150,6 +156,7 @@
         <button
           class="filter-pill"
           [class.active]="creditRole === 'crew'"
+          [attr.aria-pressed]="creditRole === 'crew'"
           (click)="creditRole = 'crew'"
         >
           Crew
@@ -157,11 +164,12 @@
       </div>
     </div>
     <div class="filter-row">
-      <span class="filter-label">Sort</span>
-      <div class="filter-chips">
+      <span class="filter-label" id="sort-label">Sort</span>
+      <div class="filter-chips" role="group" aria-labelledby="sort-label">
         <button
           class="filter-pill"
           [class.active]="creditSort === 'newest'"
+          [attr.aria-pressed]="creditSort === 'newest'"
           (click)="creditSort = 'newest'"
         >
           Newest
@@ -169,6 +177,7 @@
         <button
           class="filter-pill"
           [class.active]="creditSort === 'oldest'"
+          [attr.aria-pressed]="creditSort === 'oldest'"
           (click)="creditSort = 'oldest'"
         >
           Oldest
@@ -176,6 +185,7 @@
         <button
           class="filter-pill"
           [class.active]="creditSort === 'popular'"
+          [attr.aria-pressed]="creditSort === 'popular'"
           (click)="creditSort = 'popular'"
         >
           Popular
@@ -216,7 +226,11 @@
       <ion-img
         [src]="'https://image.tmdb.org/t/p/w185' + img.file_path"
         class="person-image"
+        role="button"
+        tabindex="0"
+        aria-label="View photo"
         (click)="openGalleryImage(img.file_path)"
+        (keydown.enter)="openGalleryImage(img.file_path)"
       >
       </ion-img>
       }

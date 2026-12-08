@@ -6,56 +6,85 @@
 
 <ion-content>
   <div class="max-w-4xl mx-auto p-4">
-    <div class="text-center mb-4">
-      <p class="text-sm mb-3 muted">
-        Spin to get 5 movies, each from a different genre.
-      </p>
-      <ion-button class="spin-btn" size="large" shape="round" [disabled]="isSpinning" (click)="spin()">
-        <ion-icon slot="start" name="dice-outline"></ion-icon>
-        {{ isSpinning ? 'Spinning...' : hasSpun || error ? 'Spin again' : 'Spin' }}
-      </ion-button>
-    </div>
-
-    @if (error) {
-      <p class="text-center py-4 muted">
-        Couldn't reach TMDB. Check your connection and try again.
-      </p>
-    }
-
-    <div class="flex flex-col gap-3">
-      @for (slot of slots; track $index) {
-        <div class="reel" [class.reel-spinning]="slot.spinning">
-          <div class="reel-label">{{ slot.label }}</div>
-          @if (slot.revealed) {
-            @if (slot.movie; as movie) {
-              <div class="movie-card" (click)="open(movie)" (keydown.enter)="open(movie)" tabindex="0" role="button">
-                <img [src]="poster(movie)" [alt]="movie.title" class="poster" loading="lazy" />
+    @if (error && !isSpinning) {
+      <app-error-state
+        message="Couldn't reach TMDB. Check your connection and try again."
+        [retryable]="true"
+        (retry)="spin()"
+      ></app-error-state>
+    } @else if (!isSpinning && !hasSpun) {
+      <app-empty-state
+        icon="dice-outline"
+        heading="Feeling lucky?"
+        description="Spin to get 5 movies, each from a different genre. Movies you've watched are skipped."
+      ></app-empty-state>
+    } @else {
+      <div class="flex flex-col gap-3" [attr.aria-busy]="isSpinning">
+        @for (slot of slots; track $index) {
+          <div class="reel" [class.reel-spinning]="slot.spinning">
+            <div class="reel-label">{{ slot.label }}</div>
+            @if (slot.revealed) {
+              @if (slot.movie; as movie) {
+                <div class="movie-card">
+                  <a class="card-link" [routerLink]="['/movie', movie.id]" [attr.aria-label]="movie.title + ', ' + slot.label">
+                    <img [src]="poster(movie)" [alt]="''" class="poster" loading="lazy" />
+                    <div class="min-w-0 flex-1">
+                      <h3 class="font-semibold text-base m-0 truncate">{{ movie.title }}</h3>
+                      <div class="text-sm muted">
+                        {{ year(movie) }}@if (year(movie)) { · }★ {{ movie.vote_average | number: '1.1-1' }}
+                      </div>
+                      <p class="overview muted text-sm mt-1 mb-0">{{ movie.overview }}</p>
+                    </div>
+                  </a>
+                  <button
+                    type="button"
+                    class="bookmark"
+                    [attr.aria-label]="isOnWatchlist(movie) ? 'Remove ' + movie.title + ' from watchlist' : 'Add ' + movie.title + ' to watchlist'"
+                    (click)="toggleWatchlist($event, movie)"
+                  >
+                    <ion-icon [name]="isOnWatchlist(movie) ? 'bookmark' : 'bookmark-outline'"></ion-icon>
+                  </button>
+                </div>
+              } @else {
+                <div class="empty">No movie found</div>
+              }
+            } @else {
+              <div class="movie-card" aria-hidden="true">
+                <ion-skeleton-text animated class="poster skeleton-poster"></ion-skeleton-text>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-start justify-between gap-2">
-                    <h3 class="font-semibold text-base m-0 truncate">{{ movie.title }}</h3>
-                    <button
-                      type="button"
-                      class="bookmark"
-                      [attr.aria-label]="isOnWatchlist(movie) ? 'Remove from watchlist' : 'Add to watchlist'"
-                      (click)="toggleWatchlist($event, movie)"
-                    >
-                      <ion-icon [name]="isOnWatchlist(movie) ? 'bookmark' : 'bookmark-outline'"></ion-icon>
-                    </button>
-                  </div>
-                  <div class="text-sm muted">
-                    {{ year(movie) }}@if (year(movie)) { · }★ {{ movie.vote_average | number: '1.1-1' }}
-                  </div>
-                  <p class="overview muted text-sm mt-1 mb-0">{{ movie.overview }}</p>
+                  <ion-skeleton-text animated class="w-[60%]"></ion-skeleton-text>
+                  <ion-skeleton-text animated class="w-[30%]"></ion-skeleton-text>
+                  <ion-skeleton-text animated class="w-[90%]"></ion-skeleton-text>
                 </div>
               </div>
-            } @else {
-              <div class="empty">No movie found</div>
             }
-          } @else {
-            <div class="empty placeholder">{{ slot.spinning ? '' : 'Tap Spin' }}</div>
-          }
-        </div>
-      }
-    </div>
+          </div>
+        }
+      </div>
+    }
   </div>
 </ion-content>
+
+<ion-footer class="ion-no-border spin-footer">
+  <ion-toolbar>
+    <div class="mx-auto max-w-4xl px-4 py-2">
+      <ion-button
+        class="spin-btn m-0"
+        expand="block"
+        size="large"
+        shape="round"
+        [disabled]="isSpinning"
+        [attr.aria-label]="isSpinning ? 'Finding 5 movies' : hasSpun || error ? 'Spin again' : 'Spin'"
+        (click)="spin()"
+      >
+        @if (isSpinning) {
+          <ion-spinner slot="start" name="crescent"></ion-spinner>
+          Finding 5 movies…
+        } @else {
+          <ion-icon slot="start" name="dice-outline"></ion-icon>
+          {{ hasSpun || error ? 'Spin again' : 'Spin' }}
+        }
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

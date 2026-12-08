@@ -3,8 +3,9 @@
     <ion-searchbar
       [(ngModel)]="query"
       (ionInput)="onSearch($event.detail.value)"
-      showCancelButton="focus"
-      placeholder="Movies, TV shows, people..."
+      showCancelButton="never"
+      showClearButton="always"
+      placeholder="Search movies, TV, people"
     ></ion-searchbar>
   </ion-toolbar>
 </ion-header>
@@ -12,16 +13,17 @@
 <ion-content>
   <div class="max-w-4xl mx-auto">
   @if (isLoading) {
-  <ion-list>
-    @for (s of [0,1,2,3,4,5]; track s) {
+  <ion-list aria-busy="true" aria-label="Loading results">
+    @for (s of skeletonRows; track s) {
     <ion-item>
-      <ion-thumbnail slot="start">
+      <ion-thumbnail slot="start" class="h-[78px] w-[52px] shrink-0 [--border-radius:6px]">
         <ion-skeleton-text animated></ion-skeleton-text>
       </ion-thumbnail>
       <ion-label>
         <ion-skeleton-text animated class="w-[70%]"></ion-skeleton-text>
         <ion-skeleton-text animated class="w-[40%]"></ion-skeleton-text>
       </ion-label>
+      <ion-skeleton-text slot="end" animated class="h-5 w-12 rounded-full"></ion-skeleton-text>
     </ion-item>
     }
   </ion-list>
@@ -32,10 +34,63 @@
     [showSettingsLink]="errorKind === 'invalid-key'"
     (retry)="retry()"
   ></app-error-state>
-  } @if (!isLoading && results.length) {
+  } @if (showRecent) {
+    @if (recent.length) {
+    <div class="flex items-center justify-between px-4 pb-1 pt-4">
+      <h2 class="m-0 text-base font-bold" style="color: var(--app-text)">Recent searches</h2>
+      <ion-button fill="clear" size="small" aria-label="Clear recent searches" (click)="clearRecent()">
+        Clear
+      </ion-button>
+    </div>
+    <ion-list>
+      @for (q of recent; track q) {
+      <ion-item button detail="false" lines="full" (click)="useRecent(q)">
+        <ion-icon slot="start" name="time-outline" aria-hidden="true"></ion-icon>
+        <ion-label>{{ q }}</ion-label>
+        <ion-button
+          slot="end"
+          fill="clear"
+          size="default"
+          class="m-0"
+          [attr.aria-label]="'Remove ' + q + ' from recent searches'"
+          (click)="removeRecent(q, $event)"
+        >
+          <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+        </ion-button>
+      </ion-item>
+      }
+    </ion-list>
+    } @else {
+    <div class="px-4 pt-6">
+      <app-empty-state
+        plain
+        icon="search-outline"
+        heading="Find a movie or show"
+        description="Search by title or by a person's name."
+      ></app-empty-state>
+    </div>
+    }
+  } @if (!isLoading && !showRecent && results.length) {
+  <div class="flex gap-2 overflow-x-auto px-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter results">
+    @for (f of filters; track f.key) {
+    <button
+      type="button"
+      class="filter-chip"
+      [class.filter-chip--active]="filter === f.key"
+      [attr.aria-pressed]="filter === f.key"
+      (click)="setFilter(f.key)"
+    >
+      {{ f.label }} {{ count(f.key) }}
+    </button>
+    }
+  </div>
+  <p class="m-0 px-4 pb-1 pt-2 text-sm" style="color: var(--app-muted)" aria-live="polite">
+    {{ filtered.length }} {{ filtered.length === 1 ? 'result' : 'results' }}
+  </p>
+  @if (filtered.length) {
   <ion-list>
-    @for (item of results; track item) {
-    <ion-item [routerLink]="getRoute(item)" button detail="true">
+    @for (item of filtered; track item) {
+    <ion-item [routerLink]="getRoute(item)" button detail="true" (click)="onOpenResult()">
       <ion-thumbnail
         slot="start"
         class="h-[78px] w-[52px] shrink-0 overflow-hidden [--border-radius:6px]"
@@ -49,7 +104,9 @@
       </ion-thumbnail>
       <ion-label>
         <h2>{{ getTitle(item) }}</h2>
+        @if (getSubtitle(item)) {
         <p>{{ getSubtitle(item) }}</p>
+        }
       </ion-label>
       <ion-badge
         slot="end"
@@ -61,13 +118,26 @@
     </ion-item>
     }
   </ion-list>
+  } @else {
+  <div class="px-4 pt-4">
+    <app-empty-state
+      icon="funnel-outline"
+      [heading]="'No ' + (filter === 'movie' ? 'movies' : filter === 'tv' ? 'TV shows' : 'people') + ' found'"
+      description="Other result types match your search."
+      actionLabel="Show all"
+      (action)="setFilter('all')"
+    ></app-empty-state>
+  </div>
+  }
   } @if (showNoResults) {
-  <div
-    class="flex flex-col items-center justify-center px-4 py-16"
-    style="color: var(--ion-color-medium)"
-  >
-    <ion-icon name="search-outline" class="mb-3 text-5xl"></ion-icon>
-    <p>No results for "{{ searchedTerm }}"</p>
+  <div class="px-4 pt-6">
+    <app-empty-state
+      icon="search-outline"
+      [heading]="'No results for &quot;' + searchedTerm + '&quot;'"
+      description="Check the spelling or try fewer words."
+      actionLabel="Browse Discover"
+      actionLink="/discover"
+    ></app-empty-state>
   </div>
   }
   </div>

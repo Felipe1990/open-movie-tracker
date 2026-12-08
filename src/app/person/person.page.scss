@@ -61,7 +61,7 @@ ion-content.person-content {
 
 .person-kicker {
   margin: 0 0 4px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--person-text-soft);
@@ -88,7 +88,7 @@ ion-content.person-content {
   border-radius: 999px;
   border: 1px solid var(--app-border);
   background: rgba(var(--app-bg-secondary-rgb), 0.5);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--person-text-strong);
 }
@@ -114,7 +114,7 @@ ion-content.person-content {
 
 .fact-label {
   margin: 0 0 4px;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--person-text-soft);
@@ -128,7 +128,7 @@ ion-content.person-content {
 }
 
 .fact-note {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--person-text-soft);
   margin-left: 6px;
 }
@@ -143,7 +143,7 @@ ion-content.person-content {
 
 .bio-title {
   margin: 0 0 8px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--person-text-soft);
@@ -172,7 +172,7 @@ ion-content.person-content {
 
 .alias-title {
   margin: 0 0 8px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--person-text-soft);
@@ -189,7 +189,7 @@ ion-content.person-content {
   border-radius: 999px;
   border: 1px solid var(--app-border);
   background: rgba(var(--app-bg-secondary-rgb), 0.5);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--person-text-strong);
 }
 
@@ -208,7 +208,7 @@ ion-content.person-content {
   border: 1px solid var(--app-border);
   background: rgba(var(--app-bg-secondary-rgb), 0.5);
   color: var(--person-text-strong);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-decoration: none;
 }
 
@@ -254,7 +254,7 @@ ion-content.person-content {
   margin-left: 6px;
   border-radius: 999px;
   background: rgba(var(--app-text-rgb), 0.16);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--app-text);
 }
@@ -273,7 +273,7 @@ ion-content.person-content {
 }
 
 .filter-label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--person-text-soft);
@@ -289,9 +289,10 @@ ion-content.person-content {
   border: 1px solid var(--app-border);
   background: rgba(var(--app-bg-secondary-rgb), 0.5);
   color: var(--person-text-strong);
-  padding: 6px 10px;
+  padding: 6px 12px;
+  min-height: 36px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 

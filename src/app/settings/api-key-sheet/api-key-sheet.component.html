@@ -1,0 +1,108 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>TMDB API key</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()" aria-label="Close">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <p class="m-0 text-sm" style="color: var(--app-text)">
+    Movie data comes from TMDB. The app includes a shared key, but you can use your own free key
+    so requests count against your account instead. Leave the field empty to keep using the
+    bundled key.
+  </p>
+
+  <p
+    class="m-0 mt-3 inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold"
+    style="border-color: var(--app-border); background: var(--app-bg-secondary); color: var(--app-text)"
+  >
+    <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+    {{ currentState }}
+  </p>
+
+  <form class="mt-4" (ngSubmit)="save()">
+    <label for="tmdb-api-key" class="mb-1 block text-sm font-semibold" style="color: var(--app-text)">
+      API key (v3)
+    </label>
+    <input
+      id="tmdb-api-key"
+      name="apiKey"
+      type="text"
+      class="api-key-input"
+      [class.api-key-input--error]="rejected"
+      [ngModel]="value"
+      (ngModelChange)="onInput($event)"
+      placeholder="e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      [attr.aria-invalid]="rejected"
+      aria-describedby="tmdb-api-key-help"
+    />
+
+    <div id="tmdb-api-key-help" aria-live="polite">
+      @if (rejected) {
+        <p class="m-0 mt-2 flex items-start gap-1.5 text-sm" style="color: var(--ion-color-danger)" role="alert">
+          <ion-icon name="alert-circle" class="mt-[2px] shrink-0" aria-hidden="true"></ion-icon>
+          <span>TMDB rejected this key. Check it and try again.</span>
+        </p>
+      }
+      @if (unverified) {
+        <p class="m-0 mt-2 flex items-start gap-1.5 text-sm" style="color: var(--ion-color-danger)" role="alert">
+          <ion-icon name="alert-circle" class="mt-[2px] shrink-0" aria-hidden="true"></ion-icon>
+          <span>Couldn't verify the key. {{ unverified }}</span>
+        </p>
+      }
+    </div>
+
+    <p class="m-0 mt-3 text-xs" style="color: var(--app-muted)">
+      Don't have one?
+      <a
+        href="https://www.themoviedb.org/settings/api"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="underline"
+        style="color: var(--ion-color-primary)"
+        >Get a key from TMDB (opens in a new tab)</a
+      >.
+    </p>
+
+    <ion-button type="submit" expand="block" class="mt-5" [disabled]="!canSave">
+      @if (saving) {
+        <ion-spinner slot="start" name="crescent"></ion-spinner>
+        Checking key…
+      } @else {
+        Save key
+      }
+    </ion-button>
+
+    @if (unverified) {
+      <ion-button expand="block" fill="outline" (click)="saveAnyway()">Save anyway</ion-button>
+    }
+  </form>
+
+  @if (currentKey) {
+    <div class="mt-4 border-t pt-4" style="border-color: var(--app-border)">
+      @if (!confirmingReset) {
+        <ion-button expand="block" fill="clear" color="medium" (click)="confirmingReset = true">
+          Use bundled key
+        </ion-button>
+      } @else {
+        <p class="m-0 text-sm" style="color: var(--app-text)">
+          Remove your key ••••{{ currentKey.slice(-4) }} and use the bundled key instead?
+        </p>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <ion-button fill="outline" color="medium" (click)="confirmingReset = false">Keep my key</ion-button>
+          <ion-button (click)="useBundled()">Use bundled key</ion-button>
+        </div>
+      }
+    </div>
+  }
+
+  <ion-button expand="block" fill="clear" color="medium" class="mt-1" (click)="close()">Cancel</ion-button>
+</ion-content>

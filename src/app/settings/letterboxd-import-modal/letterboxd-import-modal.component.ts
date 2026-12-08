@@ -66,6 +66,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
   ambiguousResolutions = new Map<string, TmdbMatchCandidate | null>();
 
   // Result
+  commitError: string | null = null;
   commitStats: { importedCount: number; watchlistCount: number; listsCount: number } | null = null;
 
   constructor(
@@ -128,7 +129,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
       this.step = 'summary';
     }
     this.canResume = false;
-    this.toast.showToast('Resumed previous import session.');
+    this.toast.showToast('Resumed your saved import', undefined, 'success');
     this.cdr.markForCheck();
   }
 
@@ -175,12 +176,13 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
       if (err instanceof TmdbMatchAbortError) {
         this.matchError = err.info.message;
         this.matchErrorNeedsSettings = err.info.kind === 'invalid-key';
-        this.toast.showToast(err.info.message);
+        this.toast.showToast(err.info.message, undefined, 'error');
         this.step = 'configure';
         this.cdr.markForCheck();
         return;
       }
-      this.toast.showToast(`Import preparation failed: ${err?.message || 'Unknown error'}`);
+      this.matchError = `Import preparation failed: ${err?.message || 'unknown error'}.`;
+      this.toast.showToast('Couldn\'t prepare the import', undefined, 'error');
       this.step = 'configure';
       this.cdr.markForCheck();
     }
@@ -212,7 +214,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
     this.currentAmbiguous = null;
     this.step = 'summary';
     this.importService.saveSession(this.step, this.plan, this.ambiguousResolutions);
-    this.toast.showToast('Accepted all top matching candidates.');
+    this.toast.showToast('Accepted the top match for every remaining title', undefined, 'success');
     this.cdr.markForCheck();
   }
 
@@ -226,7 +228,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
     this.currentAmbiguous = null;
     this.step = 'summary';
     this.importService.saveSession(this.step, this.plan, this.ambiguousResolutions);
-    this.toast.showToast('Skipped all ambiguous titles.');
+    this.toast.showToast('Skipped the remaining titles');
     this.cdr.markForCheck();
   }
 
@@ -245,6 +247,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
 
   async commit(): Promise<void> {
     if (!this.plan) return;
+    this.commitError = null;
     this.step = 'committing';
     this.cdr.markForCheck();
 
@@ -258,13 +261,27 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
         },
       );
       this.step = 'done';
-      this.toast.showToast('Letterboxd import committed successfully!');
+      this.toast.showToast(
+        `Imported ${this.commitStats.importedCount} watched films and ${this.commitStats.watchlistCount} watchlist items`,
+        undefined,
+        'success',
+      );
       this.cdr.markForCheck();
     } catch (err: any) {
-      this.toast.showToast(err?.message || 'Import failed: storage error');
+      this.commitError = err?.message || 'The data could not be saved.';
+      this.toast.showToast('Import failed. Nothing was changed.', undefined, 'error');
       this.step = 'summary';
       this.cdr.markForCheck();
     }
+  }
+
+  get skippedCount(): number {
+    const s = this.plan?.stats;
+    return s ? s.unmatchedCount + (s.unavailableCount || 0) : 0;
+  }
+
+  get isPartial(): boolean {
+    return this.skippedCount > 0;
   }
 
   downloadUnmatchedReport(): void {

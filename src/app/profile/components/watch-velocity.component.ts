@@ -42,6 +42,22 @@ export class WatchVelocityComponent {
     });
   }
 
+  private readonly fullMonthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  /** Text alternative for the chart, e.g. "Monthly activity: most in December, 3 titles". */
+  get summary(): string {
+    const list = this.watchedByMonth || [];
+    const max = Math.max(...list.map((m) => m.count), 0);
+    if (max === 0) return 'Monthly activity: nothing logged';
+    const peak = list.find((m) => m.count === max)!;
+    const idx = parseInt(peak.month.split('-')[1] ?? '', 10) - 1;
+    const name = this.fullMonthNames[idx] ?? peak.month;
+    return `Monthly activity: most in ${name}, ${max} ${max === 1 ? 'title' : 'titles'}`;
+  }
+
   get total12MonthWatched(): number {
     return this.watchedByMonth.reduce((sum, m) => sum + m.count, 0);
   }

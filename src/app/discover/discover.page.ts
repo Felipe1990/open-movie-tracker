@@ -1,5 +1,4 @@
 import { Component, OnDestroy } from '@angular/core';
-import { Router } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { TmdbService } from '../services/tmdb.service';
@@ -46,7 +45,6 @@ export class DiscoverPage implements OnDestroy {
     private tmdb: TmdbService,
     private userData: UserDataService,
     private toast: ToastService,
-    private router: Router,
   ) {}
 
   ngOnDestroy() {
@@ -209,10 +207,6 @@ export class DiscoverPage implements OnDestroy {
 
   year(movie: any): string {
     return movie?.release_date ? movie.release_date.slice(0, 4) : '';
-  }
-
-  open(movie: any) {
-    this.router.navigate(['/movie', movie.id]);
   }
 
   isOnWatchlist(movie: any): boolean {

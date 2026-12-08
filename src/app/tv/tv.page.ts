@@ -1,3 +1,4 @@
+import { reviewToPlainText } from '../reviews/review-text';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Grade, GRADE_ICON, GRADE_LABEL, gradeOf } from '../services/grade';
@@ -101,7 +102,10 @@ export class TvPage implements OnInit {
         this.recommendations = (data.recommendations?.results || []).map(
           (i: any) => ({ ...i, media_type: 'tv' }),
         );
-        this.reviews = data.reviews?.results || [];
+        this.reviews = (data.reviews?.results || []).map((r: any) => ({
+          ...r,
+          plainContent: reviewToPlainText(r.content),
+        }));
         this.isLoading = false;
       },
       error: (err) => {

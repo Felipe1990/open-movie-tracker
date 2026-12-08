@@ -50,7 +50,7 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(4px);
   color: #fff;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 900;
   z-index: 5;
   line-height: 1;
@@ -78,7 +78,7 @@
 }
 
 .person-name {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--ion-text-color, #ced4da);
   line-height: 1.2;
@@ -90,7 +90,7 @@
 }
 
 .person-count {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ion-color-medium, #bcc6cc);
 }
@@ -102,7 +102,7 @@
   margin-top: 4px;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 

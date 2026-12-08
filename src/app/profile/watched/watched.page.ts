@@ -10,6 +10,7 @@ import {
   gradeOf,
   gradeToEntryFields,
 } from 'src/app/services/grade';
+import { ToastService } from 'src/app/services/toast.service';
 import { UserDataService, WatchedEntry } from 'src/app/services/user-data.service';
 
 type Filter = 'all' | Grade | 'reviewed';
@@ -69,6 +70,7 @@ export class WatchedPage implements OnInit {
     private router: Router,
     private actionSheetCtrl: ActionSheetController,
     private cdr: ChangeDetectorRef,
+    private toast: ToastService,
   ) {}
 
   ngOnInit() {
@@ -184,6 +186,22 @@ export class WatchedPage implements OnInit {
     return grade === 'like' ? 'primary' : grade === 'dislike' ? 'danger' : 'medium';
   }
 
+  private removeEntry(row: Row) {
+    const item = row.entry;
+    this.userData.removeWatched(item.media_type, item.id, item.entryId);
+    this.load();
+    void this.toast.showActionToast(
+      `Removed “${item.title}” from Watched`,
+      'Undo',
+      () => {
+        this.userData.logEntry(item);
+        this.load();
+      },
+      5000,
+      'success',
+    );
+  }
+
   async openEntryActions(event: Event, row: Row) {
     event.preventDefault();
     event.stopPropagation();
@@ -211,10 +229,7 @@ export class WatchedPage implements OnInit {
           text: 'Remove log',
           role: 'destructive',
           icon: 'trash-outline',
-          handler: () => {
-            this.userData.removeWatched(item.media_type, item.id);
-            this.load();
-          },
+          handler: () => this.removeEntry(row),
         },
         { text: 'Cancel', role: 'cancel' },
       ],

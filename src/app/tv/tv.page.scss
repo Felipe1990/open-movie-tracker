@@ -90,8 +90,9 @@
 }
 
 .tv-year {
-  font-size: 0.78rem;
-  color: var(--ion-color-medium);
+  font-size: 0.8125rem;
+  /* On the always-dark hero. */
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .tv-rating-badge {
@@ -108,15 +109,15 @@
 
 .tv-vote-count {
   font-weight: 400;
-  color: var(--ion-color-medium);
-  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
 }
 
 .tv-content-rating {
   display: inline-block;
-  border: 1px solid var(--app-border);
-  color: var(--app-muted);
-  font-size: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 3px;
@@ -132,10 +133,10 @@
 
 .tv-genre-pill {
   display: inline-block;
-  background: rgba(var(--app-bg-secondary-rgb), 0.7);
-  border: 1px solid var(--app-border);
-  color: var(--app-muted);
-  font-size: 0.68rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.75rem;
   padding: 2px 8px;
   border-radius: 12px;
 }
@@ -146,7 +147,7 @@
   gap: 4px;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
@@ -190,10 +191,10 @@
 }
 
 .network-label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--ion-color-medium);
+  color: var(--app-muted);
   text-transform: uppercase;
 }
 
@@ -201,26 +202,24 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(var(--app-bg-secondary-rgb), 0.7);
+  background: #fff;
   border: 1px solid var(--app-border);
   border-radius: 20px;
   padding: 4px 12px;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--ion-color-light);
+  color: #111;
 }
 
 .network-logo {
   height: 16px;
   width: auto;
   object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.85;
 }
 
 .network-name {
   font-size: 0.8rem;
-  color: var(--ion-color-medium);
+  color: var(--app-muted);
   font-weight: 600;
 }
 
@@ -232,8 +231,8 @@
 }
 
 .stat-card {
-  background: var(--ion-color-step-50);
-  border: 1px solid var(--ion-color-step-100);
+  background: var(--app-bg-secondary);
+  border: 1px solid var(--app-border);
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -251,14 +250,14 @@
 }
 
 .stat-sub {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 400;
-  color: var(--ion-color-medium);
+  color: var(--app-muted);
 }
 
 .stat-label {
-  font-size: 0.72rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
   margin: 0;
 }
 
@@ -281,7 +280,7 @@
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  background: var(--ion-color-step-100);
+  background: var(--app-border);
 
   &__img {
     width: 100%;
@@ -303,8 +302,8 @@
 }
 
 .creator-role {
-  font-size: 0.68rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
   margin: 0;
 }
 
@@ -333,7 +332,7 @@
   }
   &.status-default {
     background: rgba(var(--ion-color-medium-rgb), 0.2);
-    color: var(--ion-color-medium);
+    color: var(--app-muted);
   }
 }
 
@@ -385,7 +384,7 @@
 
 /* Improve contrast for seasons subtext (episode count / year) */
 .seasons-section ion-label p {
-  color: var(--ion-color-medium);
+  color: var(--app-muted);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -419,7 +418,7 @@
   border-radius: 50%;
   overflow: hidden;
   margin: 0 auto 4px;
-  background: var(--ion-color-step-100);
+  background: var(--app-border);
   position: relative;
 
   &__img {
@@ -433,7 +432,7 @@
 }
 
 .cast-name {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   margin: 0 0 2px;
   overflow: hidden;
@@ -443,8 +442,8 @@
 }
 
 .cast-character {
-  font-size: 0.65rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
   margin: 0;
   overflow: hidden;
   display: -webkit-box;
@@ -480,8 +479,8 @@
   margin: 0 16px 10px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--ion-color-step-50);
-  border: 1px solid var(--ion-color-step-100);
+  background: var(--app-bg-secondary);
+  border: 1px solid var(--app-border);
 }
 
 .review-header {
@@ -497,7 +496,7 @@
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  background: var(--ion-color-step-150);
+  background: var(--app-bg-secondary);
   position: relative;
 
   &__img {
@@ -537,13 +536,13 @@
 }
 
 .review-rating {
-  font-size: 0.72rem;
-  color: var(--ion-color-warning);
+  font-size: 0.75rem;
+  color: var(--app-muted);
 }
 
 .review-date {
-  font-size: 0.68rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
   flex-shrink: 0;
 }
 
@@ -581,8 +580,8 @@
   width: 200px;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--ion-color-step-50);
-  border: 1px solid var(--ion-color-step-100);
+  background: var(--app-bg-secondary);
+  border: 1px solid var(--app-border);
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -620,7 +619,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--ion-color-step-100);
+  background: var(--app-border);
   color: var(--ion-color-step-300);
   font-size: 1.2rem;
 }
@@ -659,16 +658,16 @@
 }
 
 .list-card-creator {
-  font-size: 0.68rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
 }
 
 .list-card-meta {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.65rem;
-  color: var(--ion-color-medium);
+  font-size: 0.75rem;
+  color: var(--app-muted);
   margin-top: 2px;
 }
 
@@ -677,7 +676,7 @@
 }
 
 .list-card-meta .meta-icon {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 /* Action row: keep both labels on one line at 360px */

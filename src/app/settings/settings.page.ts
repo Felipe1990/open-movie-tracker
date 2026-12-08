@@ -4,17 +4,15 @@ import {
   Component,
 } from '@angular/core';
 import { AlertController, ModalController } from '@ionic/angular';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom, timeout } from 'rxjs';
 import packageJson from '../../../package.json';
 import { ToastService } from '../services/toast.service';
-import { describeTmdbError } from '../services/tmdb-error';
 import { AppSettings, UserDataService } from '../services/user-data.service';
 import { LetterboxdImportService } from '../services/letterboxd-import.service';
 import { LetterboxdExportService } from '../services/letterboxd-export.service';
 import { MetadataBackfillService } from '../services/metadata-backfill.service';
 import { CalendarDate } from '../services/calendar-date';
 import { LetterboxdArchive } from '../services/letterboxd-archive';
+import { ApiKeySheetComponent } from './api-key-sheet/api-key-sheet.component';
 import { LetterboxdImportModalComponent } from './letterboxd-import-modal/letterboxd-import-modal.component';
 
 @Component({
@@ -36,7 +34,6 @@ export class SettingsPage {
     private letterboxdExport: LetterboxdExportService,
     private metadataBackfill: MetadataBackfillService,
     private cdr: ChangeDetectorRef,
-    private http: HttpClient,
   ) {}
 
   get settings(): AppSettings {
@@ -47,85 +44,19 @@ export class SettingsPage {
     this.userData.saveSetting('fadeWatched', value);
   }
 
-  async editTmdbApiKey() {
-    const currentKey = this.settings.tmdbApiKey || '';
-    const alert = await this.alertCtrl.create({
-      header: 'TMDb API Key',
-      message:
-        'Enter your personal TMDb API key (v3 auth), or leave empty to use the bundled default key.',
-      inputs: [
-        {
-          name: 'apiKey',
-          type: 'text',
-          placeholder: 'Personal API key (optional)',
-          value: currentKey,
-        },
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Reset to Default',
-          handler: () => {
-            this.userData.saveSetting('tmdbApiKey', '');
-            this.toast.showToast('Reset to default TMDb API key.');
-            this.cdr.markForCheck();
-          },
-        },
-        {
-          text: 'Save',
-          handler: (data) => {
-            void this.validateAndSaveApiKey((data.apiKey || '').trim());
-          },
-        },
-      ],
-    });
-    await alert.present();
+  get apiKeyStatus(): string {
+    const key = (this.settings.tmdbApiKey || '').trim();
+    return key ? `Using your key ••••${key.slice(-4)}` : 'Using the bundled key';
   }
 
-  /**
-   * Checks the key against TMDB before saving it. A rejected key (401) is never saved.
-   * If TMDB can't be reached we can't tell, so we ask: the user may be offline and
-   * still want to store a key they know is right.
-   */
-  private async validateAndSaveApiKey(key: string): Promise<void> {
-    if (!key) {
-      this.userData.saveSetting('tmdbApiKey', '');
-      this.toast.showToast('Using default API key.');
-      this.cdr.markForCheck();
-      return;
-    }
-    try {
-      await firstValueFrom(
-        this.http
-          .get('https://api.themoviedb.org/3/configuration', { params: { api_key: key } })
-          .pipe(timeout(10000)),
-      );
-    } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 401) {
-        this.toast.showToast('TMDB rejected this API key.');
-        return;
-      }
-      const info = describeTmdbError(err);
-      const confirm = await this.alertCtrl.create({
-        header: 'Couldn\'t verify the key',
-        message: `${info.message} Save this key anyway?`,
-        buttons: [
-          { text: 'Don\'t save', role: 'cancel' },
-          {
-            text: 'Save anyway',
-            handler: () => {
-              this.userData.saveSetting('tmdbApiKey', key);
-              this.toast.showToast('API key saved (not verified).');
-              this.cdr.markForCheck();
-            },
-          },
-        ],
-      });
-      await confirm.present();
-      return;
-    }
-    this.userData.saveSetting('tmdbApiKey', key);
-    this.toast.showToast('API key saved');
+  async editTmdbApiKey() {
+    const modal = await this.modalCtrl.create({
+      component: ApiKeySheetComponent,
+      breakpoints: [0, 1],
+      initialBreakpoint: 1,
+    });
+    await modal.present();
+    await modal.onWillDismiss();
     this.cdr.markForCheck();
   }
 
@@ -138,18 +69,20 @@ export class SettingsPage {
     const a = document.createElement('a');
     a.href = url;
     const dateStr = CalendarDate.today();
-    a.download = `open-movie-tracker-backup-${dateStr}.json`;
+    const fileName = `open-movie-tracker-backup-${dateStr}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.toast.showToast('Data exported successfully.');
+    this.toast.showToast(`Backup saved as ${fileName}`, undefined, 'success');
   }
 
   async importData() {
     const alert = await this.alertCtrl.create({
-      header: 'Import Backup',
-      message: 'Choose how to import your backup data:',
+      header: 'Restore backup',
+      message:
+        'Choose a .json backup exported from this app. "Merge" adds it to your current data; "Replace all data" deletes your current data first.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -178,13 +111,13 @@ export class SettingsPage {
       const reader = new FileReader();
       reader.onload = (e: any) => {
         const result = this.userData.importBackup(e.target.result, mode);
-        this.toast.showToast(result.message);
+        this.toast.showToast(result.message, undefined, result.success ? 'success' : 'error');
         if (result.success) {
           this.cdr.markForCheck();
         }
       };
       reader.onerror = () => {
-        this.toast.showToast('Could not read the selected file.');
+        this.toast.showToast('Couldn\'t read that file. Choose a .json backup exported from this app.', undefined, 'error');
       };
       reader.readAsText(file);
     };
@@ -227,7 +160,7 @@ export class SettingsPage {
         }
 
         if (!Object.keys(extractedFiles).length) {
-          this.toast.showToast('No valid Letterboxd CSV files found.');
+          this.toast.showToast('No Letterboxd CSV files found. Choose the ZIP you downloaded from Letterboxd.', undefined, 'error');
           return;
         }
 
@@ -244,7 +177,7 @@ export class SettingsPage {
           this.cdr.markForCheck();
         }
       } catch (err: any) {
-        this.toast.showToast(`Error reading export: ${err?.message || 'Invalid format'}`);
+        this.toast.showToast(`Couldn't read that file: ${err?.message || 'invalid format'}. Choose the ZIP or CSV from Letterboxd.`, undefined, 'error');
       }
     };
     input.click();
@@ -262,10 +195,10 @@ export class SettingsPage {
           handler: () => {
             const success = this.letterboxdImport.undoImport();
             if (success) {
-              this.toast.showToast('Letterboxd import successfully reverted.');
+              this.toast.showToast('Letterboxd import undone', undefined, 'success');
               this.cdr.markForCheck();
             } else {
-              this.toast.showToast('Unable to revert import: no backup found.');
+              this.toast.showToast('Nothing to undo: no pre-import backup was found.', undefined, 'error');
             }
           },
         },
@@ -278,29 +211,32 @@ export class SettingsPage {
     const zip = this.letterboxdExport.exportZip();
     const dateStr = CalendarDate.today();
     this.letterboxdExport.downloadBlob(zip, `letterboxd-export-${dateStr}.zip`, 'application/zip');
-    this.toast.showToast('Letterboxd export archive downloaded.');
+    this.toast.showToast(`Saved letterboxd-export-${dateStr}.zip`, undefined, 'success');
   }
 
   exportLetterboxdDiaryCsv(): void {
     const csv = this.letterboxdExport.exportDiaryCsv();
     const dateStr = CalendarDate.today();
     this.letterboxdExport.downloadBlob(csv, `diary-${dateStr}.csv`, 'text/csv;charset=utf-8;');
-    this.toast.showToast('Letterboxd diary.csv downloaded.');
+    this.toast.showToast(`Saved diary-${dateStr}.csv`, undefined, 'success');
   }
 
   async clearWatchLog() {
+    const count = this.userData.getWatchedCount();
+    const entries = `${count} watched ${count === 1 ? 'entry' : 'entries'}`;
     const alert = await this.alertCtrl.create({
       header: 'Clear watch log?',
       message:
-        'This deletes every watched movie and TV entry, your episode progress, and the saved Letterboxd undo backup. Your watchlist and settings are kept. This cannot be undone.',
+        `Removes all ${entries}, your episode progress and the Letterboxd undo backup. ` +
+        'Your watchlist and settings are kept. This can\'t be undone.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
-          text: 'Clear',
+          text: 'Clear watch log',
           role: 'destructive',
           handler: () => {
             this.userData.clearWatchLog();
-            this.toast.showToast('Watch log cleared.');
+            this.toast.showToast('Watch log cleared', undefined, 'success');
             this.cdr.markForCheck();
           },
         },
@@ -310,35 +246,24 @@ export class SettingsPage {
   }
 
   async clearAllData() {
+    const watched = this.userData.getWatchedCount();
+    const watchlist = this.userData.getWatchlist().length;
     const alert = await this.alertCtrl.create({
       header: 'Clear all data?',
       message:
-        'This deletes everything stored in this app: watched log, episode progress, watchlist, favorites, lists, profile, ' +
-        'settings (including your TMDB API key), cached TMDB data and any Letterboxd import backup. ' +
-        'This cannot be undone.',
+        `Removes ${watched} watched ${watched === 1 ? 'entry' : 'entries'}, ${watchlist} watchlist ` +
+        `${watchlist === 1 ? 'title' : 'titles'}, episode progress, all settings (including your TMDB API key), ` +
+        'cached TMDB data and any Letterboxd import backup. Export a backup first if you might want this back. ' +
+        'This can\'t be undone.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
-          text: 'Clear everything',
+          text: 'Clear all data',
           role: 'destructive',
-          handler: async () => {
-            const confirm = await this.alertCtrl.create({
-              header: 'Are you sure?',
-              message: 'All local data will be permanently deleted.',
-              buttons: [
-                { text: 'Cancel', role: 'cancel' },
-                {
-                  text: 'Delete all',
-                  role: 'destructive',
-                  handler: () => {
-                    this.userData.clearAllData();
-                    this.toast.showToast('All data cleared.');
-                    this.cdr.markForCheck();
-                  },
-                },
-              ],
-            });
-            await confirm.present();
+          handler: () => {
+            this.userData.clearAllData();
+            this.toast.showToast('All data cleared', undefined, 'success');
+            this.cdr.markForCheck();
           },
         },
       ],

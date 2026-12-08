@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TmdbService } from '../services/tmdb.service';
 import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
+import { ToastService } from '../services/toast.service';
 import { UserDataService } from '../services/user-data.service';
 
 @Component({
@@ -23,6 +24,7 @@ export class TvSeasonPage implements OnInit {
     private route: ActivatedRoute,
     private tmdb: TmdbService,
     private userData: UserDataService,
+    private toast: ToastService,
   ) {}
 
   ngOnInit() {
@@ -98,18 +100,26 @@ export class TvSeasonPage implements OnInit {
     if (!this.season?.episodes?.length) {
       return;
     }
-    const epNums = this.season.episodes.map((ep: any) => ep.episode_number);
+    const seasonNumber = this.season.season_number;
+    const epNums: number[] = this.season.episodes.map((ep: any) => ep.episode_number);
     if (this.isAllWatched) {
-      this.userData.unmarkSeasonWatched(
-        this.tvId,
-        this.season.season_number,
-        epNums,
+      this.userData.unmarkSeasonWatched(this.tvId, seasonNumber, epNums);
+      this.toast.showActionToast(
+        'All episodes unmarked',
+        'Undo',
+        () => this.userData.markSeasonWatched(this.tvId, seasonNumber, epNums),
+        5000,
+        'success',
       );
     } else {
-      this.userData.markSeasonWatched(
-        this.tvId,
-        this.season.season_number,
-        epNums,
+      const newlyMarked = epNums.filter((n) => !this.isEpisodeWatched(seasonNumber, n));
+      this.userData.markSeasonWatched(this.tvId, seasonNumber, epNums);
+      this.toast.showActionToast(
+        `Marked ${epNums.length} episodes watched`,
+        'Undo',
+        () => this.userData.unmarkSeasonWatched(this.tvId, seasonNumber, newlyMarked),
+        5000,
+        'success',
       );
     }
   }

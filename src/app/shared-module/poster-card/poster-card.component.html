@@ -1,6 +1,10 @@
 <div
   class="w-full cursor-pointer"
+  role="link"
+  tabindex="0"
+  [attr.aria-label]="title + (year ? ', ' + year : '') + (userGradeLabel ? ', ' + userGradeLabel : '')"
   (click)="handleClick($event)"
+  (keydown.enter)="handleClick($event)"
   (touchstart)="onTouchStart()"
   (touchend)="onTouchEnd()"
   (touchcancel)="onTouchEnd()"
@@ -8,30 +12,31 @@
 >
   <div
     class="relative aspect-[2/3] w-full overflow-hidden rounded-lg"
-    style="background: var(--ion-color-step-100)"
+    style="background: var(--app-bg-secondary)"
   >
     <ion-img [src]="posterUrl" [alt]="title" class="h-full w-full object-cover"></ion-img>
     @if (shouldFade) {
       <div class="absolute inset-0 bg-black/40 pointer-events-none"></div>
-      <div class="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[0.6rem] font-bold text-white pointer-events-none">
+      <div class="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[0.75rem] font-bold text-white pointer-events-none" aria-hidden="true">
         ✓
       </div>
     }
     @if (item?.vote_average) {
-      <span class="absolute bottom-1 left-1 rounded bg-black/75 px-[5px] py-0.5 text-[0.65rem] font-bold text-white">
+      <span class="absolute bottom-1 left-1 rounded bg-black/75 px-[5px] py-0.5 text-[0.75rem] font-bold text-white" aria-hidden="true">
         ⭐ {{ item.vote_average | number: "1.1-1" }}
       </span>
     }
     @if (userGrade) {
       <span
-        class="absolute right-1 top-1 flex items-center rounded px-[5px] py-0.5 text-[0.8rem] text-white"
-        [style.background]="userGrade === 'like' ? 'var(--ion-color-primary)' : userGrade === 'dislike' ? 'var(--ion-color-danger)' : 'var(--ion-color-medium)'"
-        [attr.aria-label]="userGradeLabel"
+        class="absolute right-1 top-1 flex items-center rounded px-[5px] py-0.5 text-[0.8rem]"
+        [style.background]="'var(--ion-color-' + gradeColor + ')'"
+        [style.color]="'var(--ion-color-' + gradeColor + '-contrast)'"
+        aria-hidden="true"
       >
         <ion-icon [name]="userGradeIcon"></ion-icon>
       </span>
     }
   </div>
-  <p class="my-0 mb-0.5 mt-[5px] truncate text-[0.78rem] font-semibold" style="color: var(--ion-text-color)">{{ title }}</p>
-  <p class="m-0 text-[0.7rem]" style="color: var(--ion-color-medium)">{{ year }}</p>
+  <p class="my-0 mb-0.5 mt-[5px] truncate text-[0.8rem] font-semibold" style="color: var(--app-text)" aria-hidden="true">{{ title }}</p>
+  <p class="m-0 text-[0.75rem]" style="color: var(--app-muted)" aria-hidden="true">{{ year }}</p>
 </div>

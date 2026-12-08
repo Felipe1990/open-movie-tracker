@@ -8,6 +8,8 @@
 
 ion-input,
 ion-textarea {
+  --placeholder-color: var(--app-muted);
+  --placeholder-opacity: 1;
   --padding-start: 12px;
   --padding-end: 12px;
 }
@@ -55,7 +57,7 @@ ion-textarea {
 
 .eyebrow {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--sheet-muted);
@@ -72,7 +74,7 @@ ion-textarea {
 
 .meta {
   margin: 3px 0 10px;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   color: var(--sheet-muted);
 }
 
@@ -97,7 +99,7 @@ ion-textarea {
 
 .row-subtitle {
   margin: 1px 0 0;
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
   color: var(--sheet-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -120,7 +122,7 @@ ion-textarea {
   border-radius: 999px;
   padding: 10px 16px;
   min-height: 44px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -148,15 +150,13 @@ ion-textarea {
 
 .section-title {
   margin: 0;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 700;
   color: var(--sheet-muted);
 }
 
 .meta-inline {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--sheet-muted);
 }
 
@@ -166,8 +166,38 @@ ion-textarea {
   gap: 8px;
 }
 
-.remove-button {
+.danger-zone {
   margin-top: 4px;
+  margin-bottom: 4vh;
+  padding-top: 12px;
+  border-top: 1px solid var(--sheet-border);
+}
+
+.action-btn {
+  --min-height: 44px;
+  min-height: 44px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--sheet-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.date-row {
+  min-height: 44px;
 }
 
 .log-sheet-footer {
@@ -219,6 +249,7 @@ ion-textarea {
 }
 
 .tags-toggle-btn {
+  min-height: 36px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -232,7 +263,7 @@ ion-textarea {
 }
 
 .tag-count-badge {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   background: rgba(130, 153, 188, 0.18);
   color: var(--sheet-muted);
@@ -243,4 +274,49 @@ ion-textarea {
 .chevron-icon {
   font-size: 0.85rem;
   color: var(--sheet-muted);
+}
+
+.date-modal-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.date-modal-title {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 1;
+  font-weight: 700;
+}
+
+.date-modal-selected {
+  flex: 1;
+  font-size: 0.8125rem;
+  color: var(--app-muted);
+}
+
+.date-modal-today {
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  cursor: pointer;
+}
+
+.date-modal-btn {
+  min-height: 44px;
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  /* The 96% sheet is translated down, so its last 4% is off-screen. */
+  padding: 8px 0 calc(8px + 4vh);
+  background: var(--sheet-bg);
 }
