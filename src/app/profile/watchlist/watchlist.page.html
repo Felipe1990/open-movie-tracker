@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-buttons slot="start"><ion-back-button></ion-back-button></ion-buttons>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/profile"></ion-back-button></ion-buttons>
     <ion-title>Watchlist ({{ watchlist.length }})</ion-title>
   </ion-toolbar>
   <ion-toolbar>
@@ -30,8 +30,8 @@
       <div
         class="relative rounded-xl border p-1.5"
         style="
-          border-color: var(--ion-color-step-100);
-          background: var(--ion-color-step-50);
+          border-color: var(--app-border);
+          background: var(--app-bg-secondary);
         "
       >
         <ion-button
@@ -46,7 +46,7 @@
         <a
           [routerLink]="item.media_type === 'tv' ? ['/tv', item.id] : ['/movie', item.id]"
           class="no-underline"
-          style="color: var(--ion-text-color)"
+          style="color: var(--app-text)"
         >
           <img
             [src]="poster(item)"
@@ -55,7 +55,7 @@
           <p class="m-0 truncate text-[0.75rem] font-bold">{{ item.title }}</p>
           <p
             class="m-0 mt-0.5 text-[0.62rem]"
-            style="color: var(--ion-color-medium)"
+            style="color: var(--app-muted)"
           >
             {{ item.media_type === 'tv' ? 'TV Show' : 'Movie' }} · Added {{
             addedOn(item) }}
@@ -67,13 +67,20 @@
     } @else {
     <div
       class="ion-padding ion-text-center rounded-xl"
-      style="background: var(--ion-color-step-50)"
+      style="background: var(--app-bg-secondary)"
     >
       <ion-icon
         name="bookmark-outline"
-        style="font-size: 3rem; color: var(--ion-color-medium)"
+        style="font-size: 3rem; color: var(--app-muted)"
       ></ion-icon>
-      <p class="mb-0">Your watchlist is empty for this filter.</p>
+      @if (watchlist.length) {
+      <p class="mb-0">Nothing in your watchlist matches this filter.</p>
+      } @else {
+      <p class="mb-0">
+        Your watchlist is empty. Tap the bookmark button on a movie or show
+        page to add it here.
+      </p>
+      }
     </div>
     }
   </div>

@@ -15,10 +15,11 @@
 
   <div class="grade-rows">
     @for (row of rows; track row.grade) {
-    <div
+    <a
       class="grade-row"
-      [attr.aria-label]="row.label + ': ' + row.count + ' titles, ' + row.percent + ' percent'"
-      tabindex="0"
+      [routerLink]="['/profile/watched']"
+      [queryParams]="{ filter: row.grade }"
+      [attr.aria-label]="row.label + ': ' + row.count + ' titles, ' + row.percent + ' percent. Show them'"
     >
       <span class="grade-label grade-label--{{ row.grade }}">
         <ion-icon [name]="row.icon"></ion-icon>
@@ -31,7 +32,7 @@
         ></div>
       </div>
       <span class="grade-value">{{ row.count }} <span class="grade-pct">· {{ row.percent }}%</span></span>
-    </div>
+    </a>
     }
   </div>
 </div>

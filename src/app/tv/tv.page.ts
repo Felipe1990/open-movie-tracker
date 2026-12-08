@@ -276,21 +276,20 @@ export class TvPage implements OnInit {
     return rt.length > 0 ? rt[0] : null;
   }
 
-  get statusBadgeClass(): string {
+  get languageName(): string {
+    const code = this.show?.original_language || '';
+    if (!code) return '';
+    try {
+      return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code.toUpperCase();
+    } catch {
+      return code.toUpperCase();
+    }
+  }
+
+  /** Status is only worth showing when it is not the boring default. */
+  get showStatus(): boolean {
     const s = (this.show?.status || '').toLowerCase();
-    if (s.includes('returning')) {
-      return 'status-returning';
-    }
-    if (s.includes('ended')) {
-      return 'status-ended';
-    }
-    if (s.includes('cancel')) {
-      return 'status-cancelled';
-    }
-    if (s.includes('planned') || s.includes('production')) {
-      return 'status-planned';
-    }
-    return 'status-default';
+    return !!s && s !== 'ended';
   }
 
   openTrailer() {

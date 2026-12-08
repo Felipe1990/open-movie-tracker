@@ -1,26 +1,180 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ActionSheetController } from '@ionic/angular';
 import { CalendarDate } from 'src/app/services/calendar-date';
-import { GRADES, GRADE_ICON, GRADE_LABEL, Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
 import {
-  UserDataService,
-  WatchedEntry,
-} from 'src/app/services/user-data.service';
+  GRADES,
+  GRADE_ICON,
+  GRADE_LABEL,
+  Grade,
+  gradeOf,
+  gradeToEntryFields,
+} from 'src/app/services/grade';
+import { UserDataService, WatchedEntry } from 'src/app/services/user-data.service';
+
+type Filter = 'all' | Grade | 'reviewed';
+type SortMode = 'date' | 'grade';
+
+const FILTERS: readonly Filter[] = ['all', 'like', 'meh', 'dislike', 'reviewed'];
+const FILTER_LABEL: Record<Filter, string> = {
+  all: 'All',
+  like: 'Like',
+  meh: 'Meh',
+  dislike: 'Dislike',
+  reviewed: 'Reviewed',
+};
+
+interface Row {
+  key: string;
+  entry: WatchedEntry;
+  link: any[];
+  poster: string;
+  year: string;
+  date: string;
+  grade: Grade | null;
+  review: string;
+}
+
+interface Group {
+  key: string;
+  label: string;
+  rows: Row[];
+}
 
 @Component({
   selector: 'app-watched',
   templateUrl: './watched.page.html',
+  styleUrls: ['./watched.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class WatchedPage {
-  activeTab: 'all' | 'movies' | 'tv' = 'all';
-  searchTerm = '';
-  sortBy: 'newest' | 'oldest' | 'grade' | 'title' = 'newest';
-
+export class WatchedPage implements OnInit {
+  readonly filters = FILTERS;
+  readonly FILTER_LABEL = FILTER_LABEL;
   readonly GRADE_LABEL = GRADE_LABEL;
-  readonly gradeOf = gradeOf;
+
+  filter: Filter = 'all';
+  sort: SortMode = 'date';
+
+  total = 0;
+  counts: Record<Filter, number> = { all: 0, like: 0, meh: 0, dislike: 0, reviewed: 0 };
+  groups: Group[] = [];
+  visibleCount = 0;
+
+  private rows: Row[] = [];
+
+  constructor(
+    private userData: UserDataService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private actionSheetCtrl: ActionSheetController,
+    private cdr: ChangeDetectorRef,
+  ) {}
+
+  ngOnInit() {
+    this.readParams();
+  }
+
+  ionViewWillEnter() {
+    this.readParams();
+    this.load();
+  }
+
+  private readParams() {
+    const params = this.route.snapshot.queryParamMap;
+    const f = params.get('filter') as Filter;
+    const s = params.get('sort') as SortMode;
+    this.filter = FILTERS.includes(f) ? f : 'all';
+    this.sort = s === 'grade' ? 'grade' : 'date';
+  }
+
+  private load() {
+    this.rows = this.userData.getWatchedList().map((entry) => ({
+      key: entry.entryId || `${entry.media_type}:${entry.id}`,
+      entry,
+      link: entry.media_type === 'tv' ? ['/tv', entry.id] : ['/movie', entry.id],
+      poster: entry.poster_path
+        ? `https://image.tmdb.org/t/p/w92${entry.poster_path}`
+        : 'assets/no-image.png',
+      year: (entry.release_date || entry.first_air_date || '').slice(0, 4),
+      date: entry.dateUnknown || !entry.watchedAt
+        ? 'Date unknown'
+        : CalendarDate.formatDisplay(entry.watchedAt, 'Date unknown'),
+      grade: gradeOf(entry),
+      review: (entry.review || '').trim(),
+    }));
+    this.total = this.rows.length;
+    const counts: Record<Filter, number> = { all: this.rows.length, like: 0, meh: 0, dislike: 0, reviewed: 0 };
+    for (const r of this.rows) {
+      if (r.grade) counts[r.grade]++;
+      if (r.review) counts.reviewed++;
+    }
+    this.counts = counts;
+    this.rebuild();
+  }
+
+  private rebuild() {
+    const f = this.filter;
+    const rows = this.rows.filter((r) =>
+      f === 'all' ? true : f === 'reviewed' ? !!r.review : r.grade === f,
+    );
+    this.visibleCount = rows.length;
+    this.groups = this.sort === 'grade' ? this.groupByGrade(rows) : this.groupByMonth(rows);
+    this.cdr.markForCheck();
+  }
+
+  private groupByMonth(rows: Row[]): Group[] {
+    // rows are already newest first, unknown dates last
+    const map = new Map<string, Group>();
+    for (const r of rows) {
+      const unknown = r.entry.dateUnknown || !r.entry.watchedAt;
+      const label = unknown ? 'Date unknown' : CalendarDate.formatMonthYear(r.entry.watchedAt);
+      let g = map.get(label);
+      if (!g) {
+        g = { key: label, label, rows: [] };
+        map.set(label, g);
+      }
+      g.rows.push(r);
+    }
+    return Array.from(map.values());
+  }
+
+  private groupByGrade(rows: Row[]): Group[] {
+    const groups: Group[] = [];
+    for (const grade of GRADES) {
+      const list = rows.filter((r) => r.grade === grade);
+      if (list.length) groups.push({ key: grade, label: GRADE_LABEL[grade], rows: list });
+    }
+    const none = rows.filter((r) => !r.grade);
+    if (none.length) groups.push({ key: 'none', label: 'Not graded', rows: none });
+    return groups;
+  }
+
+  setFilter(value: Filter) {
+    if (value === this.filter) return;
+    this.filter = value;
+    this.syncUrl();
+    this.rebuild();
+  }
+
+  setSort(value: SortMode) {
+    if (value === this.sort) return;
+    this.sort = value;
+    this.syncUrl();
+    this.rebuild();
+  }
+
+  private syncUrl() {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        filter: this.filter === 'all' ? null : this.filter,
+        sort: this.sort === 'date' ? null : this.sort,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   gradeIcon(grade: Grade): string {
     return GRADE_ICON[grade].replace('-outline', '');
@@ -30,62 +184,11 @@ export class WatchedPage {
     return grade === 'like' ? 'primary' : grade === 'dislike' ? 'danger' : 'medium';
   }
 
-  constructor(
-    public userData: UserDataService,
-    private actionSheetCtrl: ActionSheetController,
-    private router: Router,
-  ) {}
-
-  get watched(): WatchedEntry[] {
-    const all = Object.values(this.userData.getWatched());
-    return this.sortEntries(all);
-  }
-
-  get movieWatched(): WatchedEntry[] {
-    return this.watched.filter((e) => e.media_type === 'movie');
-  }
-
-  get tvWatched(): WatchedEntry[] {
-    return this.watched.filter((e) => e.media_type === 'tv');
-  }
-
-  get filteredEntries(): WatchedEntry[] {
-    const base =
-      this.activeTab === 'movies'
-        ? this.movieWatched
-        : this.activeTab === 'tv'
-          ? this.tvWatched
-          : this.watched;
-
-    const q = this.searchTerm.trim().toLowerCase();
-    if (!q) {
-      return base;
-    }
-    return base.filter((entry) => entry.title.toLowerCase().includes(q));
-  }
-
-  watchedYear(entry: WatchedEntry): string {
-    return (entry.release_date || entry.first_air_date || '').slice(0, 4);
-  }
-
-  watchedDate(entry: WatchedEntry): string {
-    return CalendarDate.formatDisplay(entry.watchedAt, 'Date unknown');
-  }
-
-  poster(entry: WatchedEntry): string {
-    return entry.poster_path
-      ? `https://image.tmdb.org/t/p/w342${entry.poster_path}`
-      : 'assets/no-image.png';
-  }
-
-  remove(item: WatchedEntry) {
-    this.userData.removeWatched(item.media_type, item.id);
-  }
-
-  async openEntryActions(event: Event, item: WatchedEntry) {
+  async openEntryActions(event: Event, row: Row) {
     event.preventDefault();
     event.stopPropagation();
-
+    const item = row.entry;
+    const isLike = row.grade === 'like';
     const actionSheet = await this.actionSheetCtrl.create({
       header: item.title,
       buttons: [
@@ -93,62 +196,29 @@ export class WatchedPage {
           text: 'Open details',
           icon: 'open-outline',
           handler: () => {
-            this.router.navigate(
-              item.media_type === 'tv' ? ['/tv', item.id] : ['/movie', item.id],
-            );
+            this.router.navigate(row.link);
           },
         },
         {
-          text: gradeOf(item) === 'like' ? 'Remove Like' : 'Mark as Like',
-          icon: gradeOf(item) === 'like' ? 'thumbs-down-outline' : GRADE_ICON.like,
+          text: isLike ? 'Remove Like' : 'Mark as Like',
+          icon: isLike ? 'close-circle-outline' : GRADE_ICON.like,
           handler: () => {
-            this.userData.logEntry({
-              ...item,
-              ...gradeToEntryFields(
-                gradeOf(item) === 'like' ? null : 'like',
-              ),
-            });
+            this.userData.logEntry({ ...item, ...gradeToEntryFields(isLike ? null : 'like') });
+            this.load();
           },
         },
         {
           text: 'Remove log',
           role: 'destructive',
           icon: 'trash-outline',
-          handler: () => this.remove(item),
+          handler: () => {
+            this.userData.removeWatched(item.media_type, item.id);
+            this.load();
+          },
         },
-        {
-          text: 'Cancel',
-          role: 'cancel',
-        },
+        { text: 'Cancel', role: 'cancel' },
       ],
     });
-
     await actionSheet.present();
-  }
-
-  private sortEntries(entries: WatchedEntry[]): WatchedEntry[] {
-    const sorted = [...entries];
-    if (this.sortBy === 'newest') {
-      return sorted.sort((a, b) => {
-        if (a.dateUnknown && !b.dateUnknown) return 1;
-        if (!a.dateUnknown && b.dateUnknown) return -1;
-        return CalendarDate.compare(b.watchedAt, a.watchedAt);
-      });
-    }
-    if (this.sortBy === 'oldest') {
-      return sorted.sort((a, b) => {
-        if (a.dateUnknown && !b.dateUnknown) return 1;
-        if (!a.dateUnknown && b.dateUnknown) return -1;
-        return CalendarDate.compare(a.watchedAt, b.watchedAt);
-      });
-    }
-    if (this.sortBy === 'grade') {
-      const rank = (e: WatchedEntry) => {
-        const g = gradeOf(e);
-        return g ? GRADES.indexOf(g) : GRADES.length;
-      };
-      return sorted.sort((a, b) => rank(a) - rank(b));
-    }
-    return sorted.sort((a, b) => a.title.localeCompare(b.title));
   }
 }

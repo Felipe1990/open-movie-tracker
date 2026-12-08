@@ -91,34 +91,34 @@
   </div>
   <div class="tv-body">
     <div class="px-4 pt-3">
-      <div
-        class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-1.5 py-1.5"
-      >
+      <div class="tv-actions flex items-stretch gap-2">
         <ion-button
-          class="flex-1"
+          class="m-0 h-11 min-w-0 flex-1"
           shape="round"
           color="primary"
-          size="small"
+          [attr.aria-label]="isWatched() ? 'Log this again' : 'Mark as watched'"
           (click)="openLogSheet()"
         >
-          @if (isWatched()) {
-          <span
-            class="mr-2 inline-flex h-2 w-2 rounded-full bg-emerald-500"
-          ></span>
-          } {{ isWatched() ? 'Edit log' : 'Log' }}
+          <ion-icon
+            slot="start"
+            [name]="isWatched() ? 'refresh-outline' : 'checkmark-circle-outline'"
+          ></ion-icon>
+          {{ isWatched() ? 'Log again' : 'Mark as watched' }}
         </ion-button>
         <ion-button
+          class="m-0 h-11 min-w-0 flex-1"
           shape="round"
-          fill="clear"
-          size="small"
-          [color]="onWatchlist ? 'primary' : 'medium'"
-          [attr.aria-label]="onWatchlist ? 'Remove from watchlist' : 'Add to watchlist'"
+          fill="outline"
+          color="primary"
+          [attr.aria-label]="onWatchlist ? 'On watchlist, tap to remove' : 'Add to watchlist'"
+          [attr.aria-pressed]="onWatchlist"
           (click)="toggleWatchlist()"
         >
           <ion-icon
-            slot="icon-only"
+            slot="start"
             [name]="onWatchlist ? 'bookmark' : 'bookmark-outline'"
           ></ion-icon>
+          {{ onWatchlist ? 'On watchlist' : 'Watchlist' }}
         </ion-button>
       </div>
     </div>
@@ -152,60 +152,46 @@
       </div>
     </div>
     }
-    <!-- Stats grid -->
-    <div class="section">
-      <div class="stats-grid">
-        @if (show.number_of_episodes) {
-        <div class="stat-card">
-          <p class="stat-value">{{ show.number_of_episodes }}</p>
-          <p class="stat-label">
-            Episode{{ show.number_of_episodes > 1 ? 's' : '' }}@if
-            (episodeRuntime) {
-            <span> · {{ episodeRuntime }}m</span>
-            }
-          </p>
-        </div>
-        } @if (show.vote_average) {
-        <div class="stat-card">
-          <p class="stat-value">
-            {{ show.vote_average | number:'1.1-1' }}<span class="stat-sub">
-              / 10</span
-            >
-          </p>
-          <p class="stat-label">{{ show.vote_count | number }} votes</p>
-        </div>
-        } @if (show.first_air_date) {
-        <div class="stat-card">
-          <p class="stat-value stat-value--sm">
-            {{ show.first_air_date | date:'mediumDate' }}
-          </p>
-          <p class="stat-label">First Aired</p>
-        </div>
-        } @if (show.last_air_date) {
-        <div class="stat-card">
-          <p class="stat-value stat-value--sm">
-            {{ show.last_air_date | date:'mediumDate' }}
-          </p>
-          <p class="stat-label">Last Aired</p>
-        </div>
-        } @if (show.status) {
-        <div class="stat-card">
-          <p class="stat-value stat-value--sm">
-            <span class="status-badge" [ngClass]="statusBadgeClass"
-              >{{ show.status }}</span
-            >
-          </p>
-          <p class="stat-label">Status</p>
-        </div>
-        } @if (show.origin_country?.length) {
-        <div class="stat-card">
-          <p class="stat-value stat-value--sm">
-            {{ show.origin_country.join(', ') }}
-          </p>
-          <p class="stat-label">Country</p>
+    <!-- Facts -->
+    <div class="px-4 pt-3">
+      <dl class="m-0 border-t" style="border-color: var(--app-border)">
+        @if (show.first_air_date) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">First aired</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ show.first_air_date | date:'longDate' }}</dd>
         </div>
         }
-      </div>
+        @if (show.last_air_date) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Last aired</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ show.last_air_date | date:'longDate' }}</dd>
+        </div>
+        }
+        @if (show.number_of_seasons || show.number_of_episodes) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Seasons &amp; episodes</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ show.number_of_seasons }} season{{ show.number_of_seasons === 1 ? '' : 's' }} · {{ show.number_of_episodes }} episode{{ show.number_of_episodes === 1 ? '' : 's' }}@if (episodeRuntime) { · {{ episodeRuntime }}m }</dd>
+        </div>
+        }
+        @if (show.original_language) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Original language</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ languageName }}</dd>
+        </div>
+        }
+        @if (show.origin_country?.length) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Country</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ show.origin_country.join(', ') }}</dd>
+        </div>
+        }
+        @if (showStatus) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Status</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ show.status }}</dd>
+        </div>
+        }
+      </dl>
     </div>
     <!-- Created by -->
     @if (creatorsWithPhotos.length) {

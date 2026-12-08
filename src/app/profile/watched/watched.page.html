@@ -1,116 +1,103 @@
 <ion-header>
   <ion-toolbar>
-    <ion-buttons slot="start"><ion-back-button></ion-back-button></ion-buttons>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/profile"></ion-back-button></ion-buttons>
     <ion-title>Watched</ion-title>
-  </ion-toolbar>
-  <ion-toolbar>
-    <ion-segment
-      [value]="activeTab"
-      (ionChange)="activeTab = $any($event.detail.value)"
-    >
-      <ion-segment-button value="all"
-        >All ({{ watched.length }})</ion-segment-button
-      >
-      <ion-segment-button value="movies"
-        >Movies ({{ movieWatched.length }})</ion-segment-button
-      >
-      <ion-segment-button value="tv"
-        >TV ({{ tvWatched.length }})</ion-segment-button
-      >
-    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="px-4 pt-3 pb-5">
-    <ion-searchbar
-      [(ngModel)]="searchTerm"
-      placeholder="Search logged titles"
-      animated="true"
-      class="mb-2"
-    ></ion-searchbar>
-
-    <div class="mb-3 grid grid-cols-2 gap-2">
-      <ion-chip color="medium" outline="true">
-        <ion-label>{{ watched.length }} total logs</ion-label>
-      </ion-chip>
-      <ion-segment
-        [value]="sortBy"
-        (ionChange)="sortBy = $any($event.detail.value)"
+  @if (total) {
+  <div class="filter-bar">
+    <div class="chips">
+      @for (f of filters; track f) {
+      <button
+        type="button"
+        class="chip"
+        [class.active]="filter === f"
+        (click)="setFilter(f)"
       >
-        <ion-segment-button value="newest"
-          ><ion-label>Newest</ion-label></ion-segment-button
-        >
-        <ion-segment-button value="grade"
-          ><ion-label>By Grade</ion-label></ion-segment-button
-        >
-      </ion-segment>
-    </div>
-
-    @if (filteredEntries.length) {
-    <div class="grid grid-cols-3 gap-2.5">
-      @for (item of filteredEntries; track item.entryId || (item.media_type + ':' + item.id)) {
-      <div
-        class="relative rounded-xl border p-1.5"
-        style="
-          border-color: var(--ion-color-step-100);
-          background: var(--ion-color-step-50);
-        "
-      >
-        <ion-button
-          fill="clear"
-          size="small"
-          color="medium"
-          class="absolute right-1 top-1 z-10 h-6 min-h-0 w-6 min-w-0"
-          (click)="openEntryActions($event, item)"
-        >
-          <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
-        </ion-button>
-        <a
-          [routerLink]="item.media_type === 'tv' ? ['/tv', item.id] : ['/movie', item.id]"
-          class="no-underline"
-          style="color: var(--ion-text-color)"
-        >
-          <img
-            [src]="poster(item)"
-            class="mb-1.5 aspect-[2/3] w-full rounded-lg object-cover"
-          />
-          <p class="m-0 truncate text-[0.75rem] font-bold">{{ item.title }}</p>
-          <p
-            class="m-0 mt-0.5 text-[0.62rem]"
-            style="color: var(--ion-color-medium)"
-          >
-            {{ watchedYear(item) || '—' }} · {{ watchedDate(item) }}
-          </p>
-        </a>
-        <div
-          class="mt-1 flex items-center gap-1 text-[0.62rem]"
-          style="color: var(--ion-color-medium)"
-        >
-@if (gradeOf(item); as grade) {
-<span class="inline-flex items-center gap-1 font-bold"
-  ><ion-icon [name]="gradeIcon(grade)" [color]="gradeColor(grade)"></ion-icon
-  >{{ GRADE_LABEL[grade] }}</span
->
-}
-          @if (item.rewatch) {
-          <span>↺</span>
-          }
-        </div>
-      </div>
+        {{ FILTER_LABEL[f] }}<span class="count">{{ counts[f] }}</span>
+      </button>
       }
     </div>
-    } @else {
-    <div
-      class="ion-padding ion-text-center rounded-xl"
-      style="background: var(--ion-color-step-50)"
-    >
-      <ion-icon
-        name="eye-outline"
-        style="font-size: 3rem; color: var(--ion-color-medium)"
-      ></ion-icon>
-      <p class="mb-0">Nothing logged for this filter yet.</p>
+    <div class="sort-toggle">
+      <span>Sort by</span>
+      <button
+        type="button"
+        class="chip"
+        [class.active]="sort === 'date'"
+        (click)="setSort('date')"
+      >
+        Date
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [class.active]="sort === 'grade'"
+        (click)="setSort('grade')"
+      >
+        Grade
+      </button>
     </div>
-    }
+  </div>
+  }
+
+  <div class="px-4 pt-1 pb-5">
+    @if (!total) {
+    <div class="empty mt-4">
+      <ion-icon name="eye-outline"></ion-icon>
+      <p class="mb-0">
+        Nothing watched yet. Tap the Log (+) button to add what you've seen.
+      </p>
+    </div>
+    } @else if (!visibleCount) {
+    <div class="empty mt-4">
+      <ion-icon name="funnel-outline"></ion-icon>
+      <p>No titles match this filter</p>
+      <ion-button fill="outline" size="small" (click)="setFilter('all')"
+        >Show all</ion-button
+      >
+    </div>
+    } @else { @for (group of groups; track group.key) {
+    <p class="group-title">{{ group.label }} · {{ group.rows.length }}</p>
+    @for (row of group.rows; track row.key) {
+    <div class="row">
+      <a [routerLink]="row.link" class="row-link">
+        <img [src]="row.poster" [alt]="row.entry.title" loading="lazy" />
+        <div class="min-w-0 flex-1">
+          <p class="m-0 truncate text-[0.85rem] font-bold">
+            {{ row.entry.title }}
+          </p>
+          <p class="meta">
+            @if (row.year) {<span>{{ row.year }} · </span>}
+            {{ row.entry.media_type === 'tv' ? 'TV' : 'Film' }}
+          </p>
+          <p class="meta">
+            {{ row.date }}
+            @if (row.entry.rewatch) { · <ion-icon name="repeat" class="align-middle"></ion-icon> Rewatch }
+          </p>
+          @if (row.grade; as grade) {
+          <p class="meta">
+            <span class="inline-flex items-center gap-1 font-bold"
+              ><ion-icon [name]="gradeIcon(grade)" [color]="gradeColor(grade)"></ion-icon
+              >{{ GRADE_LABEL[grade] }}</span
+            >
+          </p>
+          } @if (row.review) {
+          <p class="review">{{ row.review }}</p>
+          }
+        </div>
+      </a>
+      <ion-button
+        fill="clear"
+        size="small"
+        color="medium"
+        class="shrink-0"
+        (click)="openEntryActions($event, row)"
+      >
+        <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+      </ion-button>
+    </div>
+    } } }
   </div>
 </ion-content>

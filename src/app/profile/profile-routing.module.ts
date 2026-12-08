@@ -18,28 +18,11 @@ const routes: Routes = [
     loadChildren: () =>
       import('./watchlist/watchlist.module').then((m) => m.WatchlistPageModule),
   },
-  {
-    path: 'liked',
-    loadChildren: () =>
-      import('./liked/liked.module').then((m) => m.LikedPageModule),
-  },
-  {
-    path: 'diary',
-    loadChildren: () =>
-      import('./diary/diary.module').then((m) => m.DiaryPageModule),
-  },
-  {
-    path: 'ratings',
-    loadChildren: () =>
-      import('./ratings/ratings.module').then((m) => m.RatingsPageModule),
-  },
-  {
-    path: 'reviews',
-    loadChildren: () =>
-      import('./user-reviews/user-reviews.module').then(
-        (m) => m.UserReviewsPageModule,
-      ),
-  },
+  // Old library pages, merged into Watched.
+  { path: 'diary', redirectTo: '/profile/watched', pathMatch: 'full' },
+  { path: 'liked', redirectTo: '/profile/watched?filter=like', pathMatch: 'full' },
+  { path: 'ratings', redirectTo: '/profile/watched?sort=grade', pathMatch: 'full' },
+  { path: 'reviews', redirectTo: '/profile/watched?filter=reviewed', pathMatch: 'full' },
 ];
 
 @NgModule({

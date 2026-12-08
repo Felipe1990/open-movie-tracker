@@ -11,308 +11,82 @@
 
 <ion-content>
   <!-- Library -->
-  <div class="pt-3 pb-2">
-    <div class="mb-2 flex items-center justify-between px-4">
-      <p class="section-title">Library</p>
-    </div>
-
-    <div
-      class="flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 [scroll-padding-left:16px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      <!-- Watched Card -->
+  <div class="px-4 pt-3 pb-2">
+    <p class="section-title mb-2">Library</p>
+    <div class="library-grid">
       <app-list-card
-        title="Watched Collection"
-        [count]="stats.totalWatched"
-        subtitle="All logged titles"
+        title="Watched"
+        [count]="watchedCount"
         [posters]="watchedPosters"
         [routerLink]="['/profile/watched']"
       ></app-list-card>
-
-      <!-- Watchlist Card -->
       <app-list-card
         title="Watchlist"
-        [count]="userData.getWatchlist().length"
-        subtitle="Queued to watch"
+        [count]="watchlistCount"
         [posters]="watchlistPosters"
         [routerLink]="['/profile/watchlist']"
       ></app-list-card>
-
-      <!-- Liked Card -->
-      <app-list-card
-        title="Liked Titles"
-        [count]="stats.likedCount"
-        subtitle="Your favourites"
-        [posters]="likedPosters"
-        [routerLink]="['/profile/liked']"
-      ></app-list-card>
-
-      <!-- Diary Card -->
-      <app-list-card
-        title="Diary"
-        [count]="watchedEntries.length"
-        subtitle="Logs by watch date"
-        [posters]="diaryPosters"
-        [routerLink]="['/profile/diary']"
-      ></app-list-card>
-
-      <!-- Ratings Card -->
-      <app-list-card
-        title="Graded"
-        [count]="gradedCount"
-        subtitle="Like · Meh · Dislike"
-        [posters]="gradedPosters"
-        [routerLink]="['/profile/ratings']"
-      ></app-list-card>
-
-      <!-- Reviews Card -->
-      <app-list-card
-        title="Reviews"
-        [count]="reviewsCount"
-        subtitle="Written thoughts"
-        [posters]="reviewsPosters"
-        [routerLink]="['/profile/reviews']"
-      ></app-list-card>
     </div>
   </div>
 
-  <!-- Analytics Hub -->
+  <!-- Analytics -->
   <div class="px-4 pt-3 pb-24">
-    <!-- Live Enrichment Progress Bar -->
     <app-enrichment-bar></app-enrichment-bar>
 
-    <!-- Compact Sticky Controls & Navigation -->
-    <div class="analytics-sticky-controls">
-      <div class="analytics-toolbar">
-        <p class="section-title">Analytics & Insights</p>
-        @if (stats.availableYears.length > 0) {
-        <div class="year-select-container">
-          <select
-            class="year-select"
-            [value]="selectedStatsYear"
-            (change)="setStatsYear($any($event.target).value)"
-            aria-label="Filter analytics by year"
-          >
-            <option value="all">All Time</option>
-            @for (y of stats.availableYears; track y) {
-            <option [value]="y">{{ y }}</option>
-            }
-          </select>
-          <ion-icon name="chevron-down" class="year-select-icon"></ion-icon>
-        </div>
-        }
-      </div>
-
-      <!-- Grouped Section Tabs -->
-      <div class="analytics-nav-tabs">
-        <button
-          class="tab-chip"
-          [class.tab-chip--active]="statsTab === 'overview'"
-          (click)="statsTab = 'overview'"
+    <div class="analytics-toolbar">
+      <p class="section-title">Analytics</p>
+      @if (stats.availableYears.length > 0) {
+      <div class="year-select-container">
+        <select
+          class="year-select"
+          [value]="selectedStatsYear"
+          (change)="setStatsYear($any($event.target).value)"
+          aria-label="Filter analytics by year"
         >
-          Overview
-        </button>
-        <button
-          class="tab-chip"
-          [class.tab-chip--active]="statsTab === 'grades'"
-          (click)="statsTab = 'grades'"
-        >
-          Grades
-        </button>
-        <button
-          class="tab-chip"
-          [class.tab-chip--active]="statsTab === 'time'"
-          (click)="statsTab = 'time'"
-        >
-          Time & Activity
-        </button>
-        <button
-          class="tab-chip"
-          [class.tab-chip--active]="statsTab === 'people'"
-          (click)="statsTab = 'people'"
-        >
-          People
-        </button>
-        <button
-          class="tab-chip"
-          [class.tab-chip--active]="statsTab === 'genres'"
-          (click)="statsTab = 'genres'"
-        >
-          Genres & Insights
-        </button>
-      </div>
-    </div>
-
-    <!-- Summary Metric Strip (5 Compact Tiles) -->
-  <div class="pb-3">
-    <div class="grid grid-cols-5 gap-1.5">
-      <div class="metric-tile">
-        <span class="metric-val">{{ stats.totalWatched }}</span>
-        <span class="metric-lbl">Films</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val">{{ stats.totalHoursEstimated }}h</span>
-        <span class="metric-lbl">Hours</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val text-primary">{{ stats.likedPercent !== null ? stats.likedPercent + '%' : '—' }}</span>
-        <span class="metric-lbl">Liked</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val">{{ stats.rewatches }}</span>
-        <span class="metric-lbl">Rewatches</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val">{{ currentYearWatchedCount }}</span>
-        <span class="metric-lbl">This Year</span>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- Metadata Enrichment Coverage Notice -->
-  @if (stats.coverageNotice) {
-  <div class="pb-3">
-    <div class="coverage-banner">
-      <div class="flex items-start gap-2.5">
-        <ion-icon name="information-circle-outline" class="text-primary text-xl shrink-0 mt-0.5"></ion-icon>
-        <div class="flex-1 min-w-0">
-          <p class="m-0 text-xs font-bold text-main">{{ stats.coverageNotice }}</p>
-          <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-step-100">
-            <div class="h-full bg-primary transition-all duration-300" [style.width.%]="stats.coveragePercentage"></div>
-          </div>
-          <p class="m-0 mt-1 text-[0.68rem] text-muted">
-            {{ stats.coveragePercentage }}% enriched · Analytics update automatically
-          </p>
-        </div>
-        <button
-          class="refresh-btn shrink-0"
-          (click)="refreshStatsData()"
-          [disabled]="(backfillProgress$ | async)?.isRunning"
-        >
-          <ion-icon
-            name="refresh-outline"
-            [class.animate-spin]="(backfillProgress$ | async)?.isRunning"
-          ></ion-icon>
-          <span>Refresh</span>
-        </button>
-      </div>
-    </div>
-  </div>
-  }
-
-
-    <!-- TAB 1: OVERVIEW -->
-    @if (statsTab === 'overview') {
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- Total Watch Time Hero Card -->
-      <div class="stat-card">
-        <h3 class="stat-card-title">Total Watch Time</h3>
-        <div class="mt-2 flex flex-col">
-          <span class="text-2xl font-black text-primary tracking-tight">
-            {{ formatHeroDuration(stats.totalHoursKnown) }}
-          </span>
-          <span class="text-xs font-semibold text-main mt-0.5" [title]="formatDetailDuration(stats.totalHoursKnown)">
-            {{ formatDetailDuration(stats.totalHoursKnown) }}
-          </span>
-        </div>
-      </div>
-
-      <!-- Library Volume & Velocity Card -->
-      <div class="stat-card">
-        <h3 class="stat-card-title">Catalog Summary</h3>
-        <div class="mt-2 grid grid-cols-2 gap-2">
-          <div class="metric-tile">
-            <span class="metric-val text-primary">{{ stats.totalWatched }}</span>
-            <span class="metric-lbl">Total Watched</span>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-val">{{ gradedCount }}</span>
-            <span class="metric-lbl">Graded ({{ stats.likedPercent !== null ? stats.likedPercent + '% liked' : '—' }})</span>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-val">{{ stats.rewatchPercentage }}%</span>
-            <span class="metric-lbl">{{ stats.rewatches }} Rewatches</span>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-val">{{ reviewsCount }}</span>
-            <span class="metric-lbl">Reviews</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Release Decades -->
-      <div class="stat-card">
-        <h3 class="stat-card-title">Release Decades</h3>
-        @if (stats.decades.length > 0) {
-        <div class="mt-3 flex flex-col gap-2">
-          @for (d of stats.decades; track d.decade) {
-          <div class="flex items-center gap-2">
-            <span class="w-12 text-xs font-semibold text-muted">{{ d.decade }}</span>
-            <div class="flex-1 h-2.5 rounded-full bg-step-100 overflow-hidden">
-              <div
-                class="h-full rounded-full transition-all duration-300"
-                style="background-color: var(--ion-color-primary, #10b981)"
-                [style.width.%]="(d.count / maxDecadeCount) * 100"
-              ></div>
-            </div>
-            <span class="w-8 text-right text-xs font-bold">{{ d.count }}</span>
-          </div>
+          <option value="all">All time</option>
+          @for (y of stats.availableYears; track y) {
+          <option [value]="y">{{ y }}</option>
           }
-        </div>
-        } @else {
-        <p class="py-6 text-center text-xs text-muted">No decade release data available.</p>
-        }
+        </select>
+        <ion-icon name="chevron-down" class="year-select-icon"></ion-icon>
       </div>
-
-      <!-- Watchlist Health Tile -->
-      <div class="stat-card md:col-span-2">
-        <h3 class="stat-card-title">Watchlist Queue Dynamics</h3>
-        <div class="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
-          <div class="metric-tile">
-            <span class="metric-val text-primary">{{ stats.watchlistHealth.totalItems }}</span>
-            <span class="metric-lbl">Queued</span>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-val">{{ formatHeroDuration(stats.watchlistHealth.runtimeToClearHours) }}</span>
-            <span class="metric-lbl">Backlog Time</span>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-val">{{ stats.watchlistHealth.medianAgeDays }}d</span>
-            <span class="metric-lbl">Median Age</span>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-val">{{ stats.watchlistHealth.completionRate }}%</span>
-            <span class="metric-lbl">Catalog Cleared</span>
-          </div>
-        </div>
-      </div>
+      }
     </div>
-    }
 
-    <!-- TAB 2: GRADES -->
-    @if (statsTab === 'grades') {
+    @if (watchedCount === 0) {
+    <div class="stat-card empty-card">
+      <ion-icon name="stats-chart-outline" class="empty-icon"></ion-icon>
+      <p class="m-0 text-sm font-semibold">Log your first movie with the + button to see your stats</p>
+    </div>
+    } @else {
     <div class="flex flex-col gap-3">
-      <!-- Ratings Histogram Component -->
+      <!-- Totals -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <div class="metric-tile">
+          <span class="metric-val">{{ stats.totalWatched }}</span>
+          <span class="metric-lbl">Titles</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-val">{{ stats.totalHoursEstimated }}h</span>
+          <span class="metric-lbl">Hours</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-val">{{ stats.totalMovies }}/{{ stats.totalTv }}</span>
+          <span class="metric-lbl">Film/TV</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-val text-primary">{{ stats.likedPercent !== null ? stats.likedPercent + '%' : '—' }}</span>
+          <span class="metric-lbl">Liked</span>
+        </div>
+      </div>
+
+      <!-- Grades -->
       <app-ratings-histogram
         [gradeCounts]="stats.gradeCounts"
         [selectedYear]="selectedStatsYear"
       ></app-ratings-histogram>
 
-      <!-- Diverging Crowd Delta Component -->
-      <app-diverging-crowd
-        [highestAboveCrowd]="stats.highestAboveCrowd"
-        [highestBelowCrowd]="stats.highestBelowCrowd"
-        [crowdDeltaAverage]="stats.crowdDeltaAverage"
-        [contrarianScore]="stats.contrarianScore"
-        [generosityScore]="stats.generosityScore"
-      ></app-diverging-crowd>
-    </div>
-    }
-
-    <!-- TAB 3: TIME & ACTIVITY -->
-    @if (statsTab === 'time') {
-    <div class="flex flex-col gap-3">
-      <!-- 12-Month Watch Velocity Component -->
+      <!-- Monthly activity -->
       <app-watch-velocity
         [watchedByMonth]="stats.watchedByMonth"
         [undatedCount]="stats.undatedCount"
@@ -320,118 +94,20 @@
         [selectedYear]="selectedStatsYear"
       ></app-watch-velocity>
 
-      <!-- 365-Day Activity Calendar & Streaks Component -->
-      <app-activity-calendar
-        [activityHeatmap]="stats.activityHeatmap"
-        [currentStreak]="stats.currentStreak"
-        [longestStreak]="stats.longestStreak"
-        [undatedCount]="stats.undatedCount"
-        [selectedYear]="selectedStatsYear"
-      ></app-activity-calendar>
-
-      <!-- Day-of-Week Distribution Bar Chart -->
-      @if (stats.watchedByWeekday && stats.watchedByWeekday.length > 0) {
+      <!-- Top genres -->
       <div class="stat-card">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="stat-card-title">Day-of-Week Distribution</h3>
-          @if (getPeakWeekday() !== '—') {
-          <span class="text-[0.68rem] font-semibold text-muted">Most active on {{ getPeakWeekday() }}</span>
-          }
-        </div>
-
-        <div class="weekday-chart">
-          @for (d of stats.watchedByWeekday; track d.day) {
-          <div class="weekday-col" [class.weekday-col--peak]="d.count === maxWeekdayCount && d.count > 0">
-            <span class="weekday-count" [class.weekday-count--visible]="d.count > 0">{{ d.count > 0 ? d.count : '' }}</span>
-            <div class="weekday-bar-track">
-              <div
-                class="weekday-bar-fill"
-                [style.height.%]="(d.count / maxWeekdayCount) * 100"
-              ></div>
-            </div>
-            <span class="weekday-label">{{ d.day.slice(0, 3) }}</span>
-          </div>
-          }
-        </div>
-
-        @if (stats.undatedCount > 0) {
-        <div class="mt-3 pt-2 border-t border-border flex items-center gap-1.5 text-[0.65rem] text-muted">
-          <ion-icon name="information-circle-outline"></ion-icon>
-          <span>{{ stats.undatedCount }} films without a watch date are not shown</span>
-        </div>
-        }
-      </div>
-      }
-    </div>
-    }
-
-    <!-- TAB 4: PEOPLE -->
-    @if (statsTab === 'people') {
-    <div class="flex flex-col gap-3">
-      <!-- Directorial Row -->
-      <app-people-carousel
-        title="Top Directors"
-        [people]="stats.topDirectors"
-        [userAverageRating]="stats.averageRating"
-        [coveragePercent]="stats.coverage.directors.percent"
-        [coveredCount]="stats.coverage.directors.covered"
-        [totalWatched]="stats.totalWatched"
-        role="director"
-      ></app-people-carousel>
-
-      <!-- Actors & Actresses Rows (when gender split is available) -->
-      @if (stats.topActors.length > 0 && stats.topActresses.length > 0) {
-      <app-people-carousel
-        title="Top Actors"
-        [people]="stats.topActors"
-        [userAverageRating]="stats.averageRating"
-        [coveragePercent]="stats.coverage.cast.percent"
-        [coveredCount]="stats.coverage.cast.covered"
-        [totalWatched]="stats.totalWatched"
-        role="actor"
-      ></app-people-carousel>
-
-      <app-people-carousel
-        title="Top Actresses"
-        [people]="stats.topActresses"
-        [userAverageRating]="stats.averageRating"
-        [coveragePercent]="stats.coverage.cast.percent"
-        [coveredCount]="stats.coverage.cast.covered"
-        [totalWatched]="stats.totalWatched"
-        role="actor"
-      ></app-people-carousel>
-      } @else if (stats.topCast.length > 0) {
-      <!-- Unified Cast Row if gender metadata is partial or unpopulated -->
-      <app-people-carousel
-        title="Top Cast"
-        [people]="stats.topCast"
-        [userAverageRating]="stats.averageRating"
-        [coveragePercent]="stats.coverage.cast.percent"
-        [coveredCount]="stats.coverage.cast.covered"
-        [totalWatched]="stats.totalWatched"
-        role="actor"
-      ></app-people-carousel>
-      }
-    </div>
-    }
-
-    <!-- TAB 5: GENRES & INSIGHTS -->
-    @if (statsTab === 'genres') {
-    <div class="flex flex-col gap-3">
-      <!-- Categorical Genre Bars -->
-      <div class="stat-card">
-        <h3 class="stat-card-title">Genre Distribution</h3>
-        @if (stats.topGenres && stats.topGenres.length > 0) {
+        <h3 class="stat-card-title">Top genres</h3>
+        @if (topGenres.length > 0) {
         <div class="mt-3 flex flex-col gap-2.5">
-          @for (g of stats.topGenres; track g.name; let idx = $index) {
+          @for (g of topGenres; track g.name; let idx = $index) {
           <div>
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-bold text-main">{{ g.name }}</span>
-              <span class="font-extrabold">{{ g.count }} {{ g.count === 1 ? 'film' : 'films' }}</span>
+            <div class="mb-1 flex items-center justify-between text-xs">
+              <span class="font-bold">{{ g.name }}</span>
+              <span class="font-extrabold">{{ g.count }}</span>
             </div>
-            <div class="h-2.5 w-full rounded-full bg-step-100 overflow-hidden">
+            <div class="bar-track">
               <div
-                class="h-full rounded-full transition-all duration-300"
+                class="bar-fill"
                 [style.backgroundColor]="getGenreColor(idx)"
                 [style.width.%]="(g.count / maxGenreCount) * 100"
               ></div>
@@ -440,50 +116,51 @@
           }
         </div>
         } @else {
-        <p class="py-6 text-center text-xs text-muted">No genre data available yet.</p>
+        <p class="empty-note">Genres appear once details finish loading.</p>
         }
       </div>
 
-      <!-- Interactive SVG Production Countries World Map -->
-      <app-world-map
-        [countries]="stats.productionCountries"
+      <!-- People -->
+      <app-people-carousel
+        title="Top directors"
+        [people]="stats.topDirectors"
+        [userAverageRating]="stats.averageRating"
+        [coveragePercent]="stats.coverage.directors.percent"
+        [coveredCount]="stats.coverage.directors.covered"
         [totalWatched]="stats.totalWatched"
-        [coveragePercent]="stats.coverage.countries.percent"
-      ></app-world-map>
+        role="director"
+      ></app-people-carousel>
 
-      <!-- Original Languages -->
-      <div class="stat-card">
-        <div class="flex items-center justify-between mb-1">
-          <h3 class="stat-card-title">Original Languages</h3>
-          <span class="text-[0.65rem] text-muted">{{ stats.coverage.languages.percent }}% coverage</span>
-        </div>
-        @if (stats.languages && stats.languages.length > 0) {
-        <div class="mt-3 flex flex-col gap-2">
-          @for (l of stats.languages; track l.language) {
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-main truncate max-w-[140px]">{{ getLanguageDisplayName(l.language) }}</span>
-            <div class="flex-1 mx-2 h-2 rounded-full bg-step-100 overflow-hidden">
-              <div
-                class="h-full rounded-full"
-                style="background-color: var(--ion-color-primary, #10b981)"
-                [style.width.%]="(l.count / maxLanguageCount) * 100"
-              ></div>
-            </div>
-            <span class="font-bold text-muted">{{ l.count }}</span>
-          </div>
-          }
-        </div>
-        } @else {
-        <p class="py-6 text-center text-xs text-muted">No language data available yet.</p>
-        }
-      </div>
-
-      <!-- Advanced Derived Taste Insights -->
-      <app-taste-insights
-        [watched]="watchedEntries"
-        [watchlist]="watchlistEntries"
-        [globalAverageRating]="stats.averageRating || 3.0"
-      ></app-taste-insights>
+      @if (stats.topActors.length > 0 && stats.topActresses.length > 0) {
+      <app-people-carousel
+        title="Top actors"
+        [people]="stats.topActors"
+        [userAverageRating]="stats.averageRating"
+        [coveragePercent]="stats.coverage.cast.percent"
+        [coveredCount]="stats.coverage.cast.covered"
+        [totalWatched]="stats.totalWatched"
+        role="actor"
+      ></app-people-carousel>
+      <app-people-carousel
+        title="Top actresses"
+        [people]="stats.topActresses"
+        [userAverageRating]="stats.averageRating"
+        [coveragePercent]="stats.coverage.cast.percent"
+        [coveredCount]="stats.coverage.cast.covered"
+        [totalWatched]="stats.totalWatched"
+        role="actor"
+      ></app-people-carousel>
+      } @else if (stats.topCast.length > 0) {
+      <app-people-carousel
+        title="Top actors"
+        [people]="stats.topCast"
+        [userAverageRating]="stats.averageRating"
+        [coveragePercent]="stats.coverage.cast.percent"
+        [coveredCount]="stats.coverage.cast.covered"
+        [totalWatched]="stats.totalWatched"
+        role="actor"
+      ></app-people-carousel>
+      }
     </div>
     }
   </div>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { BackfillProgress, MetadataBackfillService } from '../../services/metadata-backfill.service';
 
@@ -12,18 +12,16 @@ import { BackfillProgress, MetadataBackfillService } from '../../services/metada
 export class EnrichmentBarComponent implements OnInit, OnDestroy {
   progress: BackfillProgress | null = null;
   private sub?: Subscription;
-  private startTime = Date.now();
-  private startCompleted = 0;
 
-  constructor(public metadataBackfill: MetadataBackfillService) {}
+  constructor(
+    private metadataBackfill: MetadataBackfillService,
+    private cdr: ChangeDetectorRef,
+  ) {}
 
   ngOnInit(): void {
     this.sub = this.metadataBackfill.getProgress().subscribe((p) => {
-      if (this.progress?.total !== p.total) {
-        this.startTime = Date.now();
-        this.startCompleted = p.completed;
-      }
       this.progress = p;
+      this.cdr.markForCheck();
     });
   }
 
@@ -31,34 +29,38 @@ export class EnrichmentBarComponent implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
   }
 
+  get invalidKey(): boolean {
+    return this.progress?.stoppedReason === 'invalid-key';
+  }
+
+  get remaining(): number {
+    return this.progress ? Math.max(0, this.progress.total - this.progress.completed) : 0;
+  }
+
+  get visible(): boolean {
+    const p = this.progress;
+    if (!p) return false;
+    return this.invalidKey || p.isRunning || p.isPaused || this.remaining > 0;
+  }
+
   get percent(): number {
     if (!this.progress || !this.progress.total) return 0;
     return Math.min(100, Math.round((this.progress.completed / this.progress.total) * 100));
   }
 
-  get ratePerMinute(): number {
-    if (!this.progress) return 0;
-    const elapsedMinutes = (Date.now() - this.startTime) / (1000 * 60);
-    const completedSinceStart = Math.max(0, this.progress.completed - this.startCompleted);
-    if (elapsedMinutes < 0.1 || completedSinceStart === 0) return 0;
-    return Math.round(completedSinceStart / elapsedMinutes);
-  }
-
-  get estimatedTimeRemaining(): string | null {
-    if (!this.progress || !this.progress.isRunning || this.ratePerMinute <= 0) return null;
-    const remaining = this.progress.total - this.progress.completed;
-    if (remaining <= 0) return null;
-    const minutesLeft = Math.ceil(remaining / this.ratePerMinute);
-    if (minutesLeft < 1) return '< 1 min';
-    if (minutesLeft === 1) return '1 min';
-    return `${minutesLeft} mins`;
-  }
-
-  togglePause(): void {
+  get message(): string {
+    const n = this.remaining;
+    const titles = `${n} ${n === 1 ? 'title' : 'titles'}`;
     if (this.progress?.isPaused) {
-      this.metadataBackfill.resume();
-    } else {
-      this.metadataBackfill.pause();
+      return `Paused. Genre and cast details for ${titles} are still missing, so some stats are incomplete.`;
     }
+    if (this.progress?.isRunning) {
+      return `Getting genre and cast details for ${titles}… Your stats will fill in as this finishes.`;
+    }
+    return `Genre and cast details for ${titles} could not be loaded, so some stats are incomplete.`;
+  }
+
+  resume(): void {
+    this.metadataBackfill.refreshStats(true);
   }
 }

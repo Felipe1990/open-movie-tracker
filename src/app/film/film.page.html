@@ -106,34 +106,34 @@
 
   <div class="pb-6">
     <div class="px-4 pt-3">
-      <div
-        class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-1.5 py-1.5"
-      >
+      <div class="film-actions flex items-stretch gap-2">
         <ion-button
-          class="flex-1"
+          class="m-0 h-11 min-w-0 flex-1"
           shape="round"
           color="primary"
-          size="small"
+          [attr.aria-label]="isWatched() ? 'Log this again' : 'Mark as watched'"
           (click)="openLogSheet()"
         >
-          @if (isWatched()) {
-          <span
-            class="mr-2 inline-flex h-2 w-2 rounded-full bg-emerald-500"
-          ></span>
-          } {{ isWatched() ? 'Edit log' : 'Log' }}
+          <ion-icon
+            slot="start"
+            [name]="isWatched() ? 'refresh-outline' : 'checkmark-circle-outline'"
+          ></ion-icon>
+          {{ isWatched() ? 'Log again' : 'Mark as watched' }}
         </ion-button>
         <ion-button
+          class="m-0 h-11 min-w-0 flex-1"
           shape="round"
-          fill="clear"
-          size="small"
-          [color]="onWatchlist ? 'primary' : 'medium'"
-          [attr.aria-label]="onWatchlist ? 'Remove from watchlist' : 'Add to watchlist'"
+          fill="outline"
+          color="primary"
+          [attr.aria-label]="onWatchlist ? 'On watchlist, tap to remove' : 'Add to watchlist'"
+          [attr.aria-pressed]="onWatchlist"
           (click)="toggleWatchlist()"
         >
           <ion-icon
-            slot="icon-only"
+            slot="start"
             [name]="onWatchlist ? 'bookmark' : 'bookmark-outline'"
           ></ion-icon>
+          {{ onWatchlist ? 'On watchlist' : 'Watchlist' }}
         </ion-button>
       </div>
     </div>
@@ -176,123 +176,40 @@
       </div>
     </div>
     }
-    <!-- Stats grid -->
-    <div class="pt-3">
-      <div class="grid grid-cols-2 gap-2 px-4">
-        @if (movie.runtime) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-base font-extrabold leading-[1.2]">
-            {{ runtimeDisplay }}
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            Runtime
-          </p>
-        </div>
-        } @if (movie.vote_average) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-base font-extrabold leading-[1.2]">
-            {{ movie.vote_average | number:'1.1-1' }}<span
-              class="text-[0.7rem] font-normal"
-              style="color: var(--ion-color-medium)"
-            >
-              / 10</span
-            >
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            {{ movie.vote_count | number }} votes
-          </p>
-        </div>
-        } @if (movie.release_date) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-[0.78rem] font-bold leading-[1.2]">
-            {{ movie.release_date | date:'mediumDate' }}
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            Released
-          </p>
-        </div>
-        } @if (movie.original_language) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-[0.78rem] font-bold leading-[1.2]">
-            {{ movie.original_language | uppercase }}
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            Language
-          </p>
-        </div>
-        } @if (movie.origin_country?.length) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-[0.78rem] font-bold leading-[1.2]">
-            {{ movie.origin_country.join(', ') }}
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            Country
-          </p>
-        </div>
-        } @if (movie.status) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-[0.78rem] font-bold leading-[1.2]">
-            <span class="status-badge" [ngClass]="statusBadgeClass"
-              >{{ movie.status }}</span
-            >
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            Status
-          </p>
-        </div>
-        } @if (movie.belongs_to_collection) {
-        <div
-          class="rounded-[10px] border px-3 py-2.5"
-          style="
-            background: var(--ion-color-step-50);
-            border-color: var(--ion-color-step-100);
-          "
-        >
-          <p class="m-0 mb-0.5 text-[0.78rem] font-bold leading-[1.2]">
-            {{ movie.belongs_to_collection.name }}
-          </p>
-          <p class="m-0 text-[0.72rem]" style="color: var(--ion-color-medium)">
-            Collection
-          </p>
+    <!-- Facts -->
+    <div class="px-4 pt-3">
+      <dl class="m-0 border-t" style="border-color: var(--app-border)">
+        @if (movie.release_date) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Released</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ movie.release_date | date:'longDate' }}</dd>
         </div>
         }
-      </div>
+        @if (movie.original_language) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Original language</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ languageName }}</dd>
+        </div>
+        }
+        @if (movie.origin_country?.length) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Country</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ movie.origin_country.join(', ') }}</dd>
+        </div>
+        }
+        @if (showStatus) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Status</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ movie.status }}</dd>
+        </div>
+        }
+        @if (movie.belongs_to_collection) {
+        <div class="flex items-baseline justify-between gap-4 border-b py-2.5 text-[0.85rem]" style="border-color: var(--app-border)">
+          <dt class="shrink-0" style="color: var(--app-muted)">Collection</dt>
+          <dd class="m-0 min-w-0 text-right font-semibold" style="color: var(--app-text)">{{ movie.belongs_to_collection.name }}</dd>
+        </div>
+        }
+      </dl>
     </div>
     <!-- Director(s) -->
     @if (crewDirectors.length) {

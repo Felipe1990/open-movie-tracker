@@ -679,3 +679,14 @@
 .list-card-meta .meta-icon {
   font-size: 0.65rem;
 }
+
+/* Action row: keep both labels on one line at 360px */
+.tv-actions ion-button {
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  --padding-start: 8px;
+  --padding-end: 8px;
+}

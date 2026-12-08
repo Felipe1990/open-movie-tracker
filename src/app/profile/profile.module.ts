@@ -10,13 +10,9 @@ import { SharedModuleModule } from '../shared-module/shared-module.module';
 import { ProfilePage } from './profile.page';
 import { RatingsHistogramComponent } from './components/ratings-histogram.component';
 import { WatchVelocityComponent } from './components/watch-velocity.component';
-import { DivergingCrowdComponent } from './components/diverging-crowd.component';
-import { ActivityCalendarComponent } from './components/activity-calendar.component';
 import { PeopleCarouselComponent } from './components/people-carousel.component';
 import { PeopleModalComponent } from './components/people-modal.component';
-import { TasteInsightsComponent } from './components/taste-insights.component';
 import { EnrichmentBarComponent } from './components/enrichment-bar.component';
-import { WorldMapComponent } from './components/world-map.component';
 
 @NgModule({
   imports: [
@@ -30,13 +26,9 @@ import { WorldMapComponent } from './components/world-map.component';
     ProfilePage,
     RatingsHistogramComponent,
     WatchVelocityComponent,
-    DivergingCrowdComponent,
-    ActivityCalendarComponent,
     PeopleCarouselComponent,
     PeopleModalComponent,
-    TasteInsightsComponent,
     EnrichmentBarComponent,
-    WorldMapComponent,
   ],
 })
 export class ProfilePageModule {}

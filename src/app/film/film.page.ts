@@ -268,21 +268,20 @@ export class FilmPage implements OnInit {
     return rated?.certification || '';
   }
 
-  get statusBadgeClass(): string {
+  get languageName(): string {
+    const code = this.movie?.original_language || '';
+    if (!code) return '';
+    try {
+      return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code.toUpperCase();
+    } catch {
+      return code.toUpperCase();
+    }
+  }
+
+  /** Status is only worth showing when it is not the boring default. */
+  get showStatus(): boolean {
     const s = (this.movie?.status || '').toLowerCase();
-    if (s.includes('released')) {
-      return 'status-released';
-    }
-    if (s.includes('production')) {
-      return 'status-production';
-    }
-    if (s.includes('planned')) {
-      return 'status-planned';
-    }
-    if (s.includes('cancel')) {
-      return 'status-cancelled';
-    }
-    return 'status-default';
+    return !!s && s !== 'released';
   }
 
   get userGrade(): Grade | null {

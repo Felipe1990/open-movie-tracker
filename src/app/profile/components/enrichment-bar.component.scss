@@ -1,119 +1,79 @@
 .enrichment-card {
   border-radius: 12px;
-  padding: 10px 14px;
-  background: rgba(var(--ion-color-primary-rgb, 16, 185, 129), 0.08);
-  border: 1px solid rgba(var(--ion-color-primary-rgb, 16, 185, 129), 0.28);
+  padding: 10px 12px;
   margin-bottom: 12px;
+  background: var(--app-bg-secondary);
+  border: 1px solid var(--app-border);
 }
 
-.enrichment-header {
+.enrichment-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 10px;
 }
 
-.enrichment-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.enrichment-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--app-text);
+}
+
+.enrichment-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+
+  &--warn {
+    color: #f59e0b;
+  }
 }
 
 .status-indicator {
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: var(--ion-color-primary, #10b981);
-  box-shadow: 0 0 6px rgba(var(--ion-color-primary-rgb, 16, 185, 129), 0.6);
   animation: pulse 1.6s infinite ease-in-out;
 }
 
 .status-indicator--paused {
   background: #f59e0b;
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
   animation: none;
 }
 
 @keyframes pulse {
-  0% { transform: scale(0.95); opacity: 0.8; }
+  0%, 100% { transform: scale(0.95); opacity: 0.8; }
   50% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(0.95); opacity: 0.8; }
 }
 
-.status-title {
-  font-size: 0.75rem;
-  color: var(--app-text);
-}
-
-.progress-counts {
+.enrichment-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
   font-size: 0.72rem;
-  color: var(--ion-color-primary, #10b981);
-}
-
-.pause-resume-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--app-border, rgba(52, 58, 64, 0.7));
-  background: rgba(var(--app-bg-secondary-rgb, 33, 37, 41), 0.6);
-  color: var(--app-text);
-  font-size: 0.68rem;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background: rgba(var(--app-bg-secondary-rgb, 33, 37, 41), 0.9);
-  }
-
-  ion-icon {
-    font-size: 0.8rem;
-  }
 }
 
 .progress-track {
   width: 100%;
-  height: 6px;
+  height: 5px;
+  margin-top: 8px;
   border-radius: 999px;
   overflow: hidden;
-  background: var(--ion-color-step-100, #2c3035);
-  margin-bottom: 6px;
+  background: var(--app-border);
 }
 
 .progress-fill {
   height: 100%;
   border-radius: 999px;
   background: var(--ion-color-primary, #10b981);
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.progress-fill--paused {
-  background: #f59e0b;
-}
-
-.enrichment-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.65rem;
-  color: var(--app-muted);
-}
-
-.current-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.rate-eta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.failed-chip {
-  color: #fb7185;
+  transition: width 0.3s ease;
 }

@@ -103,24 +103,26 @@
                     </div>
                   </div>
 
-                  <div class="actions-wrap flex items-center gap-1">
+                  <div class="actions-wrap flex shrink-0 flex-col items-stretch gap-1">
                     <button
                       type="button"
                       class="quick-action-btn"
                       [class.active]="isWatchlisted(item)"
                       (click)="quickWatchlist(item, $event)"
-                      [attr.aria-label]="isWatchlisted(item) ? 'Remove from watchlist' : 'Add to watchlist'"
+                      [attr.aria-label]="isWatchlisted(item) ? 'On watchlist, tap to remove' : 'Add to watchlist'"
                     >
                       <ion-icon [name]="isWatchlisted(item) ? 'bookmark' : 'bookmark-outline'"></ion-icon>
+                      <span>{{ isWatchlisted(item) ? 'Saved' : 'Watchlist' }}</span>
                     </button>
                     <button
                       type="button"
                       class="quick-action-btn"
                       [class.active]="isWatched(item)"
                       (click)="quickMarkWatched(item, $event)"
-                      aria-label="Mark watched now"
+                      [attr.aria-label]="isWatched(item) ? 'Already logged as watched, tap to log again' : 'Mark as watched now'"
                     >
                       <ion-icon [name]="isWatched(item) ? 'checkmark-circle' : 'checkmark-circle-outline'"></ion-icon>
+                      <span>{{ isWatched(item) ? 'Logged' : 'Watched' }}</span>
                     </button>
                   </div>
                 </div>
@@ -175,24 +177,26 @@
                 </div>
               </div>
 
-              <div class="actions-wrap flex items-center gap-1">
+              <div class="actions-wrap flex shrink-0 flex-col items-stretch gap-1">
                 <button
                   type="button"
                   class="quick-action-btn"
                   [class.active]="isWatchlisted(item)"
                   (click)="quickWatchlist(item, $event)"
-                  [attr.aria-label]="isWatchlisted(item) ? 'Remove from watchlist' : 'Add to watchlist'"
+                  [attr.aria-label]="isWatchlisted(item) ? 'On watchlist, tap to remove' : 'Add to watchlist'"
                 >
                   <ion-icon [name]="isWatchlisted(item) ? 'bookmark' : 'bookmark-outline'"></ion-icon>
+                  <span>{{ isWatchlisted(item) ? 'Saved' : 'Watchlist' }}</span>
                 </button>
                 <button
                   type="button"
                   class="quick-action-btn"
                   [class.active]="isWatched(item)"
                   (click)="quickMarkWatched(item, $event)"
-                  aria-label="Mark watched now"
+                  [attr.aria-label]="isWatched(item) ? 'Already logged as watched, tap to log again' : 'Mark as watched now'"
                 >
                   <ion-icon [name]="isWatched(item) ? 'checkmark-circle' : 'checkmark-circle-outline'"></ion-icon>
+                  <span>{{ isWatched(item) ? 'Logged' : 'Watched' }}</span>
                 </button>
               </div>
             </div>
