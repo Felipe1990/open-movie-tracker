@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } 
 import { ModalController } from '@ionic/angular';
 import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { GRADE_ICON, GRADE_LABEL, Grade, ratingToGrade } from '../../services/grade';
 import { TmdbService } from '../../services/tmdb.service';
 import { UserDataService } from '../../services/user-data.service';
 
@@ -25,6 +26,8 @@ export class PeopleModalComponent implements OnInit {
   @Input() people: PersonItem[] = [];
   @Input() userAverageRating: number | null = null;
   @Input() role: 'director' | 'actor' = 'director';
+
+  readonly GRADE_LABEL = GRADE_LABEL;
 
   imageFailedMap = new Set<string | number>();
 
@@ -79,6 +82,14 @@ export class PeopleModalComponent implements OnInit {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
     return name.slice(0, 2).toUpperCase();
+  }
+
+  gradeOfAverage(avgRating: number | null): Grade | null {
+    return ratingToGrade(avgRating);
+  }
+
+  gradeIcon(grade: Grade): string {
+    return GRADE_ICON[grade].replace('-outline', '');
   }
 
   getRatingClass(avgRating: number | null): string {

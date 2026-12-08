@@ -54,12 +54,12 @@
 
     @if (obscurity.hiddenGems.length > 0) {
     <div class="hidden-gems-list">
-      <span class="subheading">Highest Rated Hidden Gems (&lt;2k votes)</span>
+      <span class="subheading">Best-graded Hidden Gems (&lt;2k votes)</span>
       <div class="gem-chips">
         @for (gem of obscurity.hiddenGems; track gem.id) {
         <div class="gem-chip">
           <span class="gem-title truncate">{{ gem.title }}</span>
-          <span class="gem-rating">★ {{ gem.userRating }}</span>
+          <span class="gem-rating"><ion-icon [name]="gradeIcon(gem.userRating)"></ion-icon> {{ gradeLabel(gem.userRating) }}</span>
           <span class="gem-votes">({{ gem.tmdbVoteCount }} votes)</span>
         </div>
         }
@@ -115,7 +115,7 @@
       @if (rewatchDynamics.averageRatingShift !== null) {
       <div class="stat-badge" [class.stat-badge--pos]="rewatchDynamics.averageRatingShift > 0">
         <span class="stat-badge-val font-bold">
-          {{ rewatchDynamics.averageRatingShift > 0 ? '+' : '' }}{{ rewatchDynamics.averageRatingShift }}★
+          {{ rewatchDynamics.averageRatingShift > 0 ? 'Higher' : rewatchDynamics.averageRatingShift < 0 ? 'Lower' : 'Same' }}
         </span>
         <span class="stat-badge-lbl">Rewatch Shift</span>
       </div>
@@ -141,7 +141,7 @@
     <div class="card-header">
       <div>
         <h3 class="card-title">Queue Match Predictions</h3>
-        <span class="card-subtitle">Estimated rating based on your director & genre affinities</span>
+        <span class="card-subtitle">Likely grade based on your director & genre affinities</span>
       </div>
     </div>
 
@@ -155,7 +155,7 @@
           }
         </div>
         <div class="prediction-badge font-extrabold">
-          <span>Est. {{ item.predictedRating }}★</span>
+          <span><ion-icon [name]="gradeIcon(item.predictedRating)"></ion-icon> Likely: {{ gradeLabel(item.predictedRating) }}</span>
         </div>
       </div>
       }

@@ -1,7 +1,7 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start"><ion-back-button></ion-back-button></ion-buttons>
-    <ion-title>Ratings</ion-title>
+    <ion-title>Grades</ion-title>
   </ion-toolbar>
   <ion-toolbar>
     <ion-segment
@@ -17,19 +17,38 @@
 
 <ion-content>
   <div class="px-4 pt-3 pb-5">
+    <div class="mb-3 flex flex-wrap gap-2">
+      <ion-chip
+        [outline]="gradeFilter !== 'all'"
+        [color]="gradeFilter === 'all' ? 'primary' : 'medium'"
+        (click)="gradeFilter = 'all'"
+      >
+        <ion-label>All ({{ gradedEntries.length }})</ion-label>
+      </ion-chip>
+      @for (g of GRADES; track g) {
+      <ion-chip
+        [outline]="gradeFilter !== g"
+        [color]="gradeFilter === g ? gradeColor(g) : 'medium'"
+        (click)="gradeFilter = g"
+      >
+        <ion-icon [name]="gradeIcon(g)" [color]="gradeColor(g)"></ion-icon>
+        <ion-label>{{ GRADE_LABEL[g] }} ({{ gradeCounts[g] }})</ion-label>
+      </ion-chip>
+      }
+    </div>
+
     <ion-segment
       [value]="sortBy"
       (ionChange)="sortBy = $any($event.detail.value)"
       class="mb-3"
     >
-      <ion-segment-button value="highest">Highest</ion-segment-button>
-      <ion-segment-button value="lowest">Lowest</ion-segment-button>
+      <ion-segment-button value="grade">By grade</ion-segment-button>
       <ion-segment-button value="recent">Recent</ion-segment-button>
     </ion-segment>
 
-    @if (ratedEntries.length) {
+    @if (visibleEntries.length) {
     <div class="grid grid-cols-2 gap-3">
-      @for (entry of ratedEntries; track entry.entryId || (entry.media_type + ':' + entry.id)) {
+      @for (entry of visibleEntries; track entry.entryId || (entry.media_type + ':' + entry.id)) {
       <a
         [routerLink]="detailLink(entry)"
         class="rounded-xl border p-2 no-underline"
@@ -50,12 +69,12 @@
         >
           {{ entry.media_type === 'tv' ? 'TV Show' : 'Movie' }}
         </p>
-        <span
-          class="mt-1 inline-block rounded px-1.5 py-0.5 text-[0.7rem] font-bold text-white"
-          style="background: var(--ion-color-primary)"
-        >
-          ★{{ entry.rating }}
+@if (gradeOf(entry); as grade) {
+        <span class="mt-1 flex items-center gap-1 text-[0.75rem] font-bold">
+          <ion-icon [name]="gradeIcon(grade)" [color]="gradeColor(grade)"></ion-icon>
+          {{ GRADE_LABEL[grade] }}
         </span>
+        }
       </a>
       }
     </div>
@@ -65,10 +84,10 @@
       style="background: var(--ion-color-step-50)"
     >
       <ion-icon
-        name="star-outline"
+        name="thumbs-up-outline"
         style="font-size: 3rem; color: var(--ion-color-medium)"
       ></ion-icon>
-      <p class="mb-0">No ratings yet.</p>
+      <p class="mb-0">No grades yet.</p>
     </div>
     }
   </div>

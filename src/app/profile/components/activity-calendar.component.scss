@@ -21,12 +21,12 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .calendar-subtitle {
   font-size: 0.68rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-weight: 600;
 }
 
@@ -45,7 +45,7 @@
   font-size: 0.68rem;
   font-weight: 800;
   background: rgba(var(--ion-color-step-150-rgb, 44, 48, 53), 0.7);
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
   border: 1px solid var(--app-border, rgba(52, 58, 64, 0.7));
 
   ion-icon {
@@ -86,7 +86,7 @@
 .weekday-label {
   font-size: 0.58rem;
   font-weight: 700;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   line-height: 1;
 }
 
@@ -106,7 +106,7 @@
 .month-label {
   font-size: 0.6rem;
   font-weight: 700;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   white-space: nowrap;
 }
 
@@ -181,7 +181,7 @@
   align-items: center;
   gap: 4px;
   font-size: 0.62rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   opacity: 0.85;
 
   ion-icon {
@@ -199,6 +199,6 @@
 
 .legend-text {
   font-size: 0.6rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   margin: 0 2px;
 }

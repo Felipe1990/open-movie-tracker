@@ -25,12 +25,12 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .card-subtitle {
   font-size: 0.68rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-weight: 600;
 }
 
@@ -52,7 +52,7 @@
 
 .score-denom {
   font-size: 0.62rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-weight: 700;
 }
 
@@ -93,7 +93,7 @@
   align-items: center;
   gap: 10px;
   font-size: 0.62rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-weight: 700;
 }
 
@@ -127,7 +127,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   margin-bottom: 6px;
 }
 
@@ -149,7 +149,7 @@
 
 .gem-title {
   font-weight: 700;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
   flex: 1;
 }
 
@@ -159,7 +159,7 @@
 }
 
 .gem-votes {
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-size: 0.6rem;
 }
 
@@ -182,14 +182,14 @@
 .stat-badge-val {
   font-size: 0.85rem;
   line-height: 1;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .stat-badge-lbl {
   font-size: 0.55rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   margin-top: 2px;
 }
 
@@ -208,7 +208,7 @@
 
 .age-label {
   width: 95px;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -231,7 +231,7 @@
 .age-percent {
   width: 32px;
   text-align: right;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
   font-size: 0.65rem;
 }
 
@@ -241,7 +241,7 @@
   gap: 4px;
   margin-top: 10px;
   font-size: 0.65rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
 
   ion-icon {
     font-size: 0.85rem;
@@ -267,7 +267,7 @@
 
 .rewatch-title {
   font-weight: 700;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .rewatch-count {
@@ -301,12 +301,12 @@
 .prediction-title {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .prediction-reasons {
   font-size: 0.62rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   margin-top: 2px;
 }
 

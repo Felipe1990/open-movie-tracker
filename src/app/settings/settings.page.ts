@@ -14,6 +14,7 @@ import { AppSettings, UserDataService } from '../services/user-data.service';
 import { LetterboxdImportService } from '../services/letterboxd-import.service';
 import { LetterboxdExportService } from '../services/letterboxd-export.service';
 import { MetadataBackfillService } from '../services/metadata-backfill.service';
+import { CalendarDate } from '../services/calendar-date';
 import { LetterboxdArchive } from '../services/letterboxd-archive';
 import { LetterboxdImportModalComponent } from './letterboxd-import-modal/letterboxd-import-modal.component';
 
@@ -377,7 +378,7 @@ export class SettingsPage {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = CalendarDate.today();
     a.download = `open-movie-tracker-backup-${dateStr}.json`;
     a.click();
     URL.revokeObjectURL(url);
@@ -517,14 +518,14 @@ export class SettingsPage {
 
   exportLetterboxdZip(): void {
     const zip = this.letterboxdExport.exportZip();
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = CalendarDate.today();
     this.letterboxdExport.downloadBlob(zip, `letterboxd-export-${dateStr}.zip`, 'application/zip');
     this.toast.showToast('Letterboxd export archive downloaded.');
   }
 
   exportLetterboxdDiaryCsv(): void {
     const csv = this.letterboxdExport.exportDiaryCsv();
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = CalendarDate.today();
     this.letterboxdExport.downloadBlob(csv, `diary-${dateStr}.csv`, 'text/csv;charset=utf-8;');
     this.toast.showToast('Letterboxd diary.csv downloaded.');
   }

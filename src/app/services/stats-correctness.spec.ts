@@ -59,7 +59,10 @@ describe('Analytics & Stats Correctness (Phase 1)', () => {
       expect(stats.totalMovies).toBe(expected.totalMovies);
       expect(stats.totalTv).toBe(expected.totalTv);
       expect(stats.rewatches).toBe(expected.rewatches);
-      expect(stats.likedCount).toBe(expected.likedCount);
+      // likedCount is now the number of titles graded Like (hearted or rated 4+),
+      // not the number of hearted entries in the fixture (expected.likedCount).
+      expect(stats.likedCount).toBe(535);
+      expect(stats.gradeCounts.like).toBe(stats.likedCount);
       expect(stats.averageRating).toBe(expected.averageRating);
     });
 

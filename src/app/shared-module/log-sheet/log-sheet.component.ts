@@ -8,10 +8,11 @@ import {
 } from '@angular/core';
 import { AlertController, IonModal, ModalController, Platform } from '@ionic/angular';
 import { Subscription } from 'rxjs';
+import { Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
+import { CalendarDate } from 'src/app/services/calendar-date';
 import { ToastService } from 'src/app/services/toast.service';
 import {
   UserDataService,
-  UserList,
   WatchedEntry,
   WatchlistEntry,
 } from 'src/app/services/user-data.service';
@@ -38,18 +39,15 @@ export class LogSheetComponent implements OnInit, OnDestroy {
   private backButtonSub?: Subscription;
 
   existing: WatchedEntry | null = null;
-  rating: number | null = null;
-  liked = false;
+  grade: Grade | null = null;
   rewatch = false;
   review = '';
   tags: string[] = [];
   tagInput = '';
-  watchedAt = new Date().toISOString();
+  watchedAt = CalendarDate.today();
   watchlistEnabled = false;
-  lists: UserList[] = [];
-  selectedListIds: string[] = [];
   tagsExpanded = false;
-  tempWatchedAt = new Date().toISOString();
+  tempWatchedAt = CalendarDate.today();
 
   @ViewChild('dateModal') dateModal!: IonModal;
 
@@ -76,20 +74,9 @@ export class LogSheetComponent implements OnInit, OnDestroy {
       this.item.media_type,
       this.item.id,
     );
-    this.lists = this.userData.getLists();
-    this.selectedListIds = this.lists
-      .filter((list) =>
-        list.items.some(
-          (entry) =>
-            entry.id === this.item.id &&
-            entry.media_type === this.item.media_type,
-        ),
-      )
-      .map((list) => list.id);
 
     if (this.existing) {
-      this.rating = this.existing.rating;
-      this.liked = this.existing.liked;
+      this.grade = gradeOf(this.existing);
       this.rewatch = this.existing.rewatch;
       this.review = this.existing.review || '';
       this.tags = [...(this.existing.tags || [])];
@@ -115,26 +102,12 @@ export class LogSheetComponent implements OnInit, OnDestroy {
     return date ? date.substring(0, 4) : '';
   }
 
-  get selectedListLabel(): string {
-    if (!this.selectedListIds.length) {
-      return 'None';
-    }
-    const names = this.lists
-      .filter((list) => this.selectedListIds.includes(list.id))
-      .map((list) => list.name);
-    return names.join(', ');
-  }
-
-  get selectedListCount(): number {
-    return this.selectedListIds.length;
-  }
-
   get reviewLength(): number {
     return (this.review || '').length;
   }
 
   get today(): string {
-    return new Date().toISOString().split('T')[0];
+    return CalendarDate.today();
   }
 
   get formattedWatchDate(): string {
@@ -187,31 +160,6 @@ export class LogSheetComponent implements OnInit, OnDestroy {
     }
   }
 
-  async openListPicker(): Promise<void> {
-    if (!this.lists.length) {
-      this.toast.showToast('No lists yet. Create one in your profile.');
-      return;
-    }
-    const alert = await this.alertCtrl.create({
-      header: 'Add to lists',
-      inputs: this.lists.map((list) => ({
-        type: 'checkbox',
-        label: list.name,
-        value: list.id,
-        checked: this.selectedListIds.includes(list.id),
-      })),
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Done',
-          handler: (selected: string[]) => {
-            this.selectedListIds = selected || [];
-          },
-        },
-      ],
-    });
-    await alert.present();
-  }
 
   async save(): Promise<void> {
     if (!this.item) {
@@ -227,10 +175,9 @@ export class LogSheetComponent implements OnInit, OnDestroy {
       poster_path: this.item.poster_path,
       watchedAt: this.watchedAt,
       rewatch: this.rewatch,
-      rating: this.rating,
+      ...gradeToEntryFields(this.grade),
       review: this.review || '',
       tags: this.tags,
-      liked: this.liked,
       release_date: this.item.release_date,
       first_air_date: this.item.first_air_date,
     });
@@ -240,28 +187,6 @@ export class LogSheetComponent implements OnInit, OnDestroy {
     } else {
       this.userData.removeFromWatchlist(this.item.media_type, this.item.id);
     }
-
-    // Keep user lists in sync with the picker state.
-    this.lists.forEach((list) => {
-      const isSelected = this.selectedListIds.includes(list.id);
-      const exists = list.items.some(
-        (entry) =>
-          entry.id === this.item.id &&
-          entry.media_type === this.item.media_type,
-      );
-
-      if (isSelected && !exists) {
-        this.userData.addToList(list.id, watchlistItem);
-      }
-
-      if (!isSelected && exists) {
-        this.userData.removeFromList(
-          list.id,
-          this.item.media_type,
-          this.item.id,
-        );
-      }
-    });
 
     await this.modalCtrl.dismiss();
     this.toast.showToast('Log saved.');

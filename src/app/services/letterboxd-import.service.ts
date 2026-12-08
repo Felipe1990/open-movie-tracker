@@ -177,7 +177,7 @@ export class LetterboxdImportService {
    */
   public async prepareImport(
     files: Record<string, string>,
-    options: ImportOptions = { importProfile: false, importWatchlist: true, importCustomLists: true, skipDuplicates: false },
+    options: ImportOptions = { importProfile: false, importWatchlist: true, importCustomLists: false, skipDuplicates: false },
     onProgress?: (p: ImportProgress) => void,
   ): Promise<ImportPlan> {
     const notify = (current: number, total: number, message: string, phase: ImportProgress['phase'] = 'matching') => {

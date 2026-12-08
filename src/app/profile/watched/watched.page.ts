@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController } from '@ionic/angular';
 import { CalendarDate } from 'src/app/services/calendar-date';
+import { GRADES, GRADE_ICON, GRADE_LABEL, Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
 import {
   UserDataService,
   WatchedEntry,
@@ -16,7 +17,18 @@ import {
 export class WatchedPage {
   activeTab: 'all' | 'movies' | 'tv' = 'all';
   searchTerm = '';
-  sortBy: 'newest' | 'oldest' | 'rating' | 'title' = 'newest';
+  sortBy: 'newest' | 'oldest' | 'grade' | 'title' = 'newest';
+
+  readonly GRADE_LABEL = GRADE_LABEL;
+  readonly gradeOf = gradeOf;
+
+  gradeIcon(grade: Grade): string {
+    return GRADE_ICON[grade].replace('-outline', '');
+  }
+
+  gradeColor(grade: Grade): string {
+    return grade === 'like' ? 'primary' : grade === 'dislike' ? 'danger' : 'medium';
+  }
 
   constructor(
     public userData: UserDataService,
@@ -87,10 +99,15 @@ export class WatchedPage {
           },
         },
         {
-          text: item.liked ? 'Remove like' : 'Mark as liked',
-          icon: item.liked ? 'heart-dislike-outline' : 'heart-outline',
+          text: gradeOf(item) === 'like' ? 'Remove Like' : 'Mark as Like',
+          icon: gradeOf(item) === 'like' ? 'thumbs-down-outline' : GRADE_ICON.like,
           handler: () => {
-            this.userData.logEntry({ ...item, liked: !item.liked });
+            this.userData.logEntry({
+              ...item,
+              ...gradeToEntryFields(
+                gradeOf(item) === 'like' ? null : 'like',
+              ),
+            });
           },
         },
         {
@@ -125,8 +142,12 @@ export class WatchedPage {
         return CalendarDate.compare(a.watchedAt, b.watchedAt);
       });
     }
-    if (this.sortBy === 'rating') {
-      return sorted.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+    if (this.sortBy === 'grade') {
+      const rank = (e: WatchedEntry) => {
+        const g = gradeOf(e);
+        return g ? GRADES.indexOf(g) : GRADES.length;
+      };
+      return sorted.sort((a, b) => rank(a) - rank(b));
     }
     return sorted.sort((a, b) => a.title.localeCompare(b.title));
   }

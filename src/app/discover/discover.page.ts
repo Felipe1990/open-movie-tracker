@@ -1,9 +1,31 @@
-import { Location } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { DiscoverParams, TmdbService } from '../services/tmdb.service';
+import { Component, OnDestroy } from '@angular/core';
+import { Router } from '@angular/router';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
+import { HapticFeedbackService } from '../services/haptic-feedback.service';
+import { TmdbService } from '../services/tmdb.service';
+import { ToastService } from '../services/toast.service';
 import { UserDataService } from '../services/user-data.service';
+
+interface Genre {
+  id: number;
+  name: string;
+}
+
+interface Slot {
+  genre: Genre | null;
+  movie: any | null;
+  spinning: boolean;
+  revealed: boolean;
+  label: string;
+}
+
+const SLOT_COUNT = 5;
+const MIN_SPIN_MS = 900;
+const CYCLE_MS = 80;
+const STOP_GAP_MS = 250;
+const MAX_PAGES = 3;
+const MAX_RANDOM_PAGE = 10;
 
 @Component({
   selector: 'app-discover',
@@ -11,458 +33,209 @@ import { UserDataService } from '../services/user-data.service';
   styleUrls: ['./discover.page.scss'],
   standalone: false,
 })
-export class DiscoverPage implements OnInit {
-  viewMode: 'explore' | 'browse' | 'list' = 'explore';
-  listTitle = '';
+export class DiscoverPage implements OnDestroy {
+  slots: Slot[] = Array.from({ length: SLOT_COUNT }, () => this.emptySlot());
+  isSpinning = false;
+  hasSpun = false;
+  error = false;
 
-  // Explore data
-  trendWindow: 'day' | 'week' = 'week';
-  trendingMovies: any[] = [];
-  trendingTv: any[] = [];
-  topRatedMovies: any[] = [];
-  topRatedTv: any[] = [];
-  nowPlaying: any[] = [];
-  upcoming: any[] = [];
-  airingToday: any[] = [];
-  popularTv: any[] = [];
-  isLoadingExplore = true;
-
-  // Browse state
-  activeTab: 'movies' | 'tv' = 'movies';
-  selectedGenre: number | null = null;
-  sortBy = 'popularity.desc';
-  selectedYear: number | null = null;
-  browseResults: any[] = [];
-  currentPage = 1;
-  totalPages = 1;
-  isLoadingBrowse = false;
-  hasMore = false;
-  showBrowseFilters = false;
-
-  // Genres
-  movieGenres: any[] = [];
-  tvGenres: any[] = [];
-
-  // Lists
-  recentlyViewedLists: any[] = [];
-
-  readonly currentYear = new Date().getFullYear();
-  readonly years: number[] = Array.from(
-    { length: 40 },
-    (_, i) => new Date().getFullYear() - i,
-  );
-
-  readonly sortOptions = [
-    { label: 'Popular', value: 'popularity.desc' },
-    { label: 'Top Rated', value: 'vote_average.desc' },
-    { label: 'Newest', value: 'primary_release_date.desc' },
-    { label: 'Revenue', value: 'revenue.desc' },
-  ];
-
-  readonly popularGenreIds = [28, 12, 16, 35, 80, 99];
-
-  readonly genreColors: Record<number, string> = {
-    28: 'linear-gradient(135deg, #ff6b6b, #ee0979)',
-    12: 'linear-gradient(135deg, #74b9ff, #0984e3)',
-    16: 'linear-gradient(135deg, #fdcb6e, #e17055)',
-    35: 'linear-gradient(135deg, #fd79a8, #e84393)',
-    80: 'linear-gradient(135deg, #636e72, #2d3436)',
-    99: 'linear-gradient(135deg, #00b894, #00cec9)',
-    18: 'linear-gradient(135deg, #a29bfe, #6c5ce7)',
-    10751: 'linear-gradient(135deg, #55efc4, #00b894)',
-    14: 'linear-gradient(135deg, #b2bec3, #74b9ff)',
-    36: 'linear-gradient(135deg, #ffeaa7, #fdcb6e)',
-    27: 'linear-gradient(135deg, #2c3e50, #1a1a2e)',
-    10402: 'linear-gradient(135deg, #fd79a8, #fdcb6e)',
-    9648: 'linear-gradient(135deg, #6c5ce7, #a29bfe)',
-    10749: 'linear-gradient(135deg, #fd79a8, #e84393)',
-    878: 'linear-gradient(135deg, #4776e6, #8e54e9)',
-    10770: 'linear-gradient(135deg, #00cec9, #74b9ff)',
-    53: 'linear-gradient(135deg, #2d3436, #636e72)',
-    10752: 'linear-gradient(135deg, #b2bec3, #636e72)',
-    37: 'linear-gradient(135deg, #fdcb6e, #e17055)',
-    // TV genres
-    10759: 'linear-gradient(135deg, #ff6b6b, #ee0979)',
-    10762: 'linear-gradient(135deg, #55efc4, #00b894)',
-    10763: 'linear-gradient(135deg, #74b9ff, #0984e3)',
-    10764: 'linear-gradient(135deg, #fdcb6e, #e17055)',
-    10765: 'linear-gradient(135deg, #4776e6, #8e54e9)',
-    10766: 'linear-gradient(135deg, #fd79a8, #e84393)',
-    10767: 'linear-gradient(135deg, #00b894, #00cec9)',
-    10768: 'linear-gradient(135deg, #b2bec3, #636e72)',
-  };
-
-  readonly genreIcons: Record<number, string> = {
-    28: 'flame-outline',
-    12: 'compass-outline',
-    16: 'happy-outline',
-    35: 'happy-outline',
-    80: 'skull-outline',
-    99: 'film-outline',
-    18: 'heart-outline',
-    10751: 'home-outline',
-    14: 'sparkles-outline',
-    36: 'book-outline',
-    27: 'eye-off-outline',
-    10402: 'musical-notes-outline',
-    9648: 'help-circle-outline',
-    10749: 'rose-outline',
-    878: 'planet-outline',
-    10770: 'tv-outline',
-    53: 'alert-circle-outline',
-    10752: 'shield-outline',
-    37: 'sunny-outline',
-    10759: 'flame-outline',
-    10762: 'happy-outline',
-    10763: 'newspaper-outline',
-    10764: 'people-outline',
-    10765: 'planet-outline',
-    10766: 'heart-outline',
-    10767: 'chatbubble-outline',
-    10768: 'shield-outline',
-  };
+  private genres: Genre[] = [];
+  private intervals: any[] = [];
+  private timeouts: any[] = [];
 
   constructor(
     private tmdb: TmdbService,
-    private route: ActivatedRoute,
-    private location: Location,
     private userData: UserDataService,
+    private haptics: HapticFeedbackService,
+    private toast: ToastService,
     private router: Router,
   ) {}
 
-  ngOnInit() {
-    this.route.queryParams.subscribe((params) => {
-      const mode = params.mode;
-
-      if (mode === 'list') {
-        this.viewMode = 'list';
-        this.showBrowseFilters = false;
-        this.listTitle = params.title || 'Results';
-        this.activeTab = (params.tab as 'movies' | 'tv') || 'movies';
-        this.sortBy = params.sort || 'popularity.desc';
-        this.selectedGenre = null;
-        this.selectedYear = null;
-        this.currentPage = 1;
-        this.browseResults = [];
-        this.loadBrowse();
-        this.location.replaceState('/discover');
-      } else if (mode === 'browse') {
-        this.viewMode = 'browse';
-        this.showBrowseFilters = false;
-        this.activeTab = (params.tab as 'movies' | 'tv') || 'movies';
-        this.sortBy = params.sort || 'popularity.desc';
-        this.selectedGenre = null;
-        this.selectedYear = null;
-        this.currentPage = 1;
-        this.browseResults = [];
-        this.loadBrowse();
-        this.location.replaceState('/discover');
-      } else {
-        this.viewMode = 'explore';
-        this.listTitle = '';
-        this.showBrowseFilters = false;
-      }
-    });
-
-    forkJoin({
-      movieGenres: this.tmdb.getMovieGenres(),
-      tvGenres: this.tmdb.getTvGenres(),
-      trendingMovies: this.tmdb.getTrendingMovies(1, 'week'),
-      trendingTv: this.tmdb.getTrendingTv(1, 'week'),
-      topRatedMovies: this.tmdb.getTopRatedMovies(),
-      topRatedTv: this.tmdb.getTopRatedTv(),
-      nowPlaying: this.tmdb.getNowPlayingMovies(),
-      upcoming: this.tmdb.getUpcomingMovies(),
-      airingToday: this.tmdb.getAiringTodayTv(),
-      popularTv: this.tmdb.getPopularTv(),
-    }).subscribe({
-      next: (data: any) => {
-        this.movieGenres = data.movieGenres.genres;
-        this.tvGenres = data.tvGenres.genres;
-        this.trendingMovies = data.trendingMovies.results;
-        this.trendingTv = data.trendingTv.results;
-        this.topRatedMovies = data.topRatedMovies.results;
-        this.topRatedTv = data.topRatedTv.results;
-        this.nowPlaying = data.nowPlaying.results;
-        this.upcoming = data.upcoming.results;
-        this.airingToday = data.airingToday.results;
-        this.popularTv = data.popularTv.results;
-        this.loadLists();
-        this.isLoadingExplore = false;
-      },
-      error: () => {
-        this.isLoadingExplore = false;
-      },
-    });
+  ngOnDestroy() {
+    this.clearTimers();
   }
 
-  ionViewWillEnter() {
-    this.loadLists();
-    const mode = this.route.snapshot.queryParamMap.get('mode');
-    if (!mode && this.viewMode !== 'explore') {
-      this.viewMode = 'explore';
-      this.listTitle = '';
-      this.showBrowseFilters = false;
+  private emptySlot(): Slot {
+    return { genre: null, movie: null, spinning: false, revealed: false, label: '?' };
+  }
+
+  private get reducedMotion(): boolean {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  }
+
+  private clearTimers() {
+    this.intervals.forEach((i) => clearInterval(i));
+    this.timeouts.forEach((t) => clearTimeout(t));
+    this.intervals = [];
+    this.timeouts = [];
+  }
+
+  private shuffle<T>(arr: T[]): T[] {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
     }
+    return a;
   }
 
-  setTrendWindow(window: 'day' | 'week') {
-    if (this.trendWindow === window) {
-      return;
-    }
-    this.trendWindow = window;
-    forkJoin({
-      movies: this.tmdb.getTrendingMovies(1, window),
-      tv: this.tmdb.getTrendingTv(1, window),
-    }).subscribe((data: any) => {
-      this.trendingMovies = data.movies.results;
-      this.trendingTv = data.tv.results;
-    });
+  private loadGenres(): Observable<Genre[]> {
+    if (this.genres.length) return of(this.genres);
+    return this.tmdb.getMovieGenres().pipe(
+      map((r) => {
+        this.genres = r?.genres ?? [];
+        return this.genres;
+      }),
+    );
   }
 
-  exitList() {
-    this.location.back();
+  /** Up to MAX_PAGES random pages for a genre; stops once one has an unwatched movie. */
+  private fetchGenre(genre: Genre): Observable<any[]> {
+    const fetchPage = (attempt: number, maxPage: number): Observable<any[]> =>
+      this.tmdb
+        .discoverMovies({
+          with_genres: String(genre.id),
+          sort_by: 'popularity.desc',
+          'vote_count.gte': 200,
+          page: 1 + Math.floor(Math.random() * maxPage),
+        })
+        .pipe(
+          catchError(() => of(null)),
+          switchMap((res) => {
+            const movies = ((res?.results ?? []) as any[]).filter((m) => this.isCandidate(m));
+            const max = Math.max(1, Math.min(res?.total_pages ?? MAX_RANDOM_PAGE, MAX_RANDOM_PAGE));
+            if (movies.length || attempt >= MAX_PAGES) return of(movies);
+            return fetchPage(attempt + 1, max);
+          }),
+        );
+    return fetchPage(1, MAX_RANDOM_PAGE);
   }
 
-  enterBrowse() {
-    this.viewMode = 'browse';
-    this.showBrowseFilters = false;
-    if (!this.browseResults.length) {
-      this.loadBrowse();
-    }
+  /** A movie we may show: has an id and has not been watched. */
+  private isCandidate(movie: any): boolean {
+    return movie?.id != null && !this.userData.isWatched('movie', movie.id);
   }
 
-  browseGenre(genreId: number, tab: 'movies' | 'tv' = 'movies') {
-    this.viewMode = 'browse';
-    this.activeTab = tab;
-    this.selectedGenre = genreId;
-    this.currentPage = 1;
-    this.browseResults = [];
-    this.loadBrowse();
-  }
+  spin() {
+    if (this.isSpinning) return;
+    this.isSpinning = true;
+    this.error = false;
+    this.clearTimers();
+    this.haptics.lightImpact();
 
-  switchBrowseTab(tab: 'movies' | 'tv') {
-    this.activeTab = tab;
-    this.selectedGenre = null;
-    this.selectedYear = null;
-    this.sortBy = 'popularity.desc';
-    this.currentPage = 1;
-    this.browseResults = [];
-    this.loadBrowse();
-  }
+    const reduced = this.reducedMotion;
+    this.slots = this.slots.map(() => ({
+      ...this.emptySlot(),
+      spinning: !reduced,
+    }));
 
-  setSortBy(sort: string) {
-    if (this.sortBy === sort) {
-      return;
-    }
-    this.sortBy = sort;
-    this.currentPage = 1;
-    this.browseResults = [];
-    this.loadBrowse();
-  }
+    const startedAt = Date.now();
+    let names: string[] = this.genres.map((g) => g.name);
 
-  selectGenre(id: number | null) {
-    this.selectedGenre = id;
-    this.currentPage = 1;
-    this.browseResults = [];
-    this.loadBrowse();
-  }
-
-  setYear(year: number | null) {
-    this.selectedYear = year;
-    this.currentPage = 1;
-    this.browseResults = [];
-    this.loadBrowse();
-  }
-
-  loadBrowse() {
-    this.isLoadingBrowse = true;
-    const params: DiscoverParams = {
-      sort_by: this.sortBy,
-      page: this.currentPage,
+    const startCycling = () => {
+      if (reduced || !names.length) return;
+      this.slots.forEach((slot, i) => {
+        const id = setInterval(() => {
+          if (slot.spinning) {
+            slot.label = names[Math.floor(Math.random() * names.length)];
+          }
+        }, CYCLE_MS + i * 7);
+        this.intervals.push(id);
+      });
     };
-    if (this.selectedGenre) {
-      params.with_genres = String(this.selectedGenre);
-    }
-    if (this.selectedYear) {
-      if (this.activeTab === 'movies') {
-        params.primary_release_year = this.selectedYear;
-      } else {
-        params.first_air_date_year = this.selectedYear;
-      }
-    }
-    const obs =
-      this.activeTab === 'movies'
-        ? this.tmdb.discoverMovies(params)
-        : this.tmdb.discoverTv(params);
+    startCycling();
 
-    obs.subscribe({
-      next: (r: any) => {
-        const results: any[] = r.results || [];
-        this.browseResults =
-          this.currentPage === 1
-            ? results
-            : [...this.browseResults, ...results];
-        this.totalPages = r.total_pages;
-        this.hasMore = this.currentPage < this.totalPages;
-        this.isLoadingBrowse = false;
-      },
-      error: () => {
-        this.isLoadingBrowse = false;
-      },
+    this.loadGenres()
+      .pipe(
+        switchMap((all) => {
+          if (!names.length) {
+            names = all.map((g) => g.name);
+            startCycling();
+          }
+          const picked = this.shuffle(all).slice(0, SLOT_COUNT);
+          return forkJoin(
+            picked.map((g) => this.fetchGenre(g).pipe(map((m) => ({ genre: g, movies: m })))),
+          );
+        }),
+        catchError(() => of(null)),
+      )
+      .subscribe((results) => {
+        const wait = reduced ? 0 : Math.max(0, MIN_SPIN_MS - (Date.now() - startedAt));
+        this.timeouts.push(setTimeout(() => this.finish(results), wait));
+      });
+  }
+
+  private finish(results: { genre: Genre; movies: any[] }[] | null) {
+    this.intervals.forEach((i) => clearInterval(i));
+    this.intervals = [];
+
+    if (!results || results.every((r) => !r.movies.length)) {
+      this.error = true;
+      this.slots = this.slots.map(() => this.emptySlot());
+      this.isSpinning = false;
+      return;
+    }
+
+    const used = new Set<number>();
+    const assigned = results.map((r) => {
+      const avail = r.movies.filter((m) => !used.has(m.id));
+      const movie = avail.length ? avail[Math.floor(Math.random() * avail.length)] : null;
+      if (movie) used.add(movie.id);
+      return { genre: r.genre, movie };
     });
+
+    const reduced = this.reducedMotion;
+    assigned.forEach((a, i) => {
+      const reveal = () => {
+        const slot = this.slots[i];
+        slot.genre = a.genre;
+        slot.movie = a.movie;
+        slot.label = a.genre.name;
+        slot.spinning = false;
+        slot.revealed = true;
+        if (i === assigned.length - 1) {
+          this.isSpinning = false;
+          this.hasSpun = true;
+        }
+      };
+      if (reduced) reveal();
+      else this.timeouts.push(setTimeout(reveal, i * STOP_GAP_MS));
+    });
+    this.hasSpun = true;
   }
 
-  loadMore() {
-    if (this.hasMore && !this.isLoadingBrowse) {
-      this.currentPage++;
-      this.loadBrowse();
-    }
+  poster(movie: any): string {
+    return movie?.poster_path
+      ? `https://image.tmdb.org/t/p/w185${movie.poster_path}`
+      : 'assets/no-image.png';
   }
 
-  openBrowseFilters() {
-    this.showBrowseFilters = true;
+  year(movie: any): string {
+    return movie?.release_date ? movie.release_date.slice(0, 4) : '';
   }
 
-  closeBrowseFilters() {
-    this.showBrowseFilters = false;
+  open(movie: any) {
+    this.router.navigate(['/movie', movie.id]);
   }
 
-  resetBrowseFilters() {
-    this.selectedGenre = null;
-    this.selectedYear = null;
-    this.sortBy = 'popularity.desc';
-    this.currentPage = 1;
-    this.browseResults = [];
-    this.loadBrowse();
+  isOnWatchlist(movie: any): boolean {
+    return this.userData.isOnWatchlist('movie', movie.id);
   }
 
-  getGenreColor(genreId: number): string {
-    return (
-      this.genreColors[genreId] || 'linear-gradient(135deg, #74b9ff, #0984e3)'
-    );
-  }
-
-  getGenreIcon(genreId: number): string {
-    return this.genreIcons[genreId] || 'grid-outline';
-  }
-
-  get activeGenres(): any[] {
-    return this.activeTab === 'movies' ? this.movieGenres : this.tvGenres;
-  }
-
-  get popularGenres(): any[] {
-    if (!this.movieGenres.length) {
-      return [];
-    }
-    const byId = new Map(this.movieGenres.map((g) => [g.id, g]));
-    return this.popularGenreIds.map((id) => byId.get(id)).filter(Boolean);
-  }
-
-  get otherGenres(): any[] {
-    if (!this.movieGenres.length) {
-      return [];
-    }
-    const popularSet = new Set(this.popularGenreIds);
-    return this.movieGenres.filter((g) => !popularSet.has(g.id));
-  }
-
-  get hasActiveFilters(): boolean {
-    return (
-      this.selectedGenre !== null ||
-      this.selectedYear !== null ||
-      this.sortBy !== 'popularity.desc'
-    );
-  }
-
-  get selectedGenreLabel(): string | null {
-    if (this.selectedGenre === null) {
-      return null;
-    }
-    return (
-      this.activeGenres.find((genre) => genre.id === this.selectedGenre)
-        ?.name || null
-    );
-  }
-
-  get selectedSortLabel(): string {
-    return (
-      this.sortOptions.find((opt) => opt.value === this.sortBy)?.label ||
-      'Popular'
-    );
-  }
-
-  get selectedFilterChips(): Array<{
-    key: 'sort' | 'genre' | 'year';
-    label: string;
-  }> {
-    const chips: Array<{ key: 'sort' | 'genre' | 'year'; label: string }> = [];
-    if (this.sortBy !== 'popularity.desc') {
-      chips.push({ key: 'sort', label: `Sort: ${this.selectedSortLabel}` });
-    }
-    if (this.selectedGenreLabel) {
-      chips.push({ key: 'genre', label: `Genre: ${this.selectedGenreLabel}` });
-    }
-    if (this.selectedYear) {
-      chips.push({ key: 'year', label: `Year: ${this.selectedYear}` });
-    }
-    return chips;
-  }
-
-  clearFilterChip(key: 'sort' | 'genre' | 'year') {
-    if (key === 'sort') {
-      this.setSortBy('popularity.desc');
-      return;
-    }
-    if (key === 'genre') {
-      this.selectGenre(null);
-      return;
-    }
-    this.setYear(null);
-  }
-
-  // ── Lists sections ─────────────────────────────────────────────────────
-
-  private loadLists() {
-    this.recentlyViewedLists = (this.userData.getRecentlyViewedLists() || []).slice(0, 10);
-  }
-
-  openList(list: any) {
-    this.router.navigate(['/list', list.id]);
-  }
-
-  getListCoverPosters(list: any): string[] {
-    if (list.poster_path) {
-      return [`https://image.tmdb.org/t/p/w185${list.poster_path}`];
-    }
-    return (list.items || [])
-      .filter((i: any) => i.poster_path)
-      .slice(0, 4)
-      .map((i: any) => `https://image.tmdb.org/t/p/w92${i.poster_path}`);
-  }
-
-  getPlaceholderSlots(list: any): number[] {
-    const count = 4 - this.getListCoverPosters(list).length;
-    return count > 0 ? Array(count).fill(0) : [];
-  }
-
-  toggleListBookmark(list: any, event: Event) {
+  toggleWatchlist(event: Event, movie: any) {
     event.stopPropagation();
-    if (this.userData.isListBookmarked(list.id)) {
-      this.userData.unbookmarkList(list.id);
+    if (this.userData.isOnWatchlist('movie', movie.id)) {
+      this.userData.removeFromWatchlist('movie', movie.id);
+      this.toast.showToast('Removed from watchlist');
     } else {
-      this.userData.bookmarkList(list);
+      this.userData.addToWatchlist({
+        id: movie.id,
+        media_type: 'movie',
+        title: movie.title,
+        poster_path: movie.poster_path ?? null,
+        release_date: movie.release_date,
+      });
+      this.toast.showToast('Added to watchlist');
     }
-    this.loadLists();
-  }
-
-  isListBookmarked(listId: number): boolean {
-    return this.userData.isListBookmarked(listId);
-  }
-
-  formatCount(n: number): string {
-    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
-    return String(n);
   }
 }

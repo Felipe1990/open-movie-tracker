@@ -28,32 +28,10 @@
           (ionChange)="watchlistEnabled = $event.detail.checked"
         ></ion-toggle>
       </div>
-
-      <div class="divider"></div>
-
-      <div class="row">
-        <div class="row-main">
-          <p class="row-title">Custom lists</p>
-          <p class="row-subtitle">{{ selectedListLabel }}</p>
-        </div>
-        <ion-button size="small" fill="outline" (click)="openListPicker()">
-          {{ selectedListCount ? "Edit" : "Choose" }}
-        </ion-button>
-      </div>
     </section>
 
       <section class="sheet-card log-card">
         <div class="pill-row">
-          <button
-            type="button"
-            class="pill liked-pill"
-            [class.is-active]="liked"
-            (click)="liked = !liked"
-          >
-            <ion-icon [name]="liked ? 'heart' : 'heart-outline'"></ion-icon>
-            <span>Liked</span>
-          </button>
-
           <button
             type="button"
             class="pill"
@@ -66,11 +44,11 @@
         </div>
 
         <div class="section-block">
-          <p class="section-title">Your rating</p>
-          <app-star-rating
-            [rating]="rating"
-            (ratingChange)="rating = $event"
-          ></app-star-rating>
+          <p class="section-title">Your grade</p>
+          <app-grade-picker
+            [grade]="grade"
+            (gradeChange)="grade = $event"
+          ></app-grade-picker>
         </div>
 
         <div class="section-block">

@@ -35,8 +35,11 @@
           class="m-0 mt-0.5 text-[0.7rem]"
           style="color: var(--ion-color-medium)"
         >
-          {{ watchDate(entry) }} @if (entry.rating !== null) {
-          <span> · ★{{ entry.rating }}</span>
+          {{ watchDate(entry) }} @if (gradeOf(entry); as grade) { ·
+          <span class="inline-flex items-center gap-1 align-middle font-bold"
+            ><ion-icon [name]="gradeIcon(grade)" [color]="gradeColor(grade)"></ion-icon
+            >{{ GRADE_LABEL[grade] }}</span
+          >
           }
         </p>
         <p

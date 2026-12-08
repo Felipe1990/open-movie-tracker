@@ -33,7 +33,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
   options: ImportOptions = {
     importProfile: false,
     importWatchlist: true,
-    importCustomLists: true,
+    importCustomLists: false,
     importFavorites: true,
     skipDuplicates: false,
     useLetterboxdWatchedDateAsApproximate: false,
@@ -47,7 +47,6 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
     watched: false,
     watchlist: false,
     likes: false,
-    listsCount: 0,
     profile: false,
   };
 
@@ -98,7 +97,6 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
       watched: keys.includes('watched.csv'),
       watchlist: keys.includes('watchlist.csv'),
       likes: keys.includes('likes/films.csv'),
-      listsCount: keys.filter((k) => k.startsWith('lists/') && k.endsWith('.csv')).length,
       profile: keys.includes('profile.csv'),
     };
   }

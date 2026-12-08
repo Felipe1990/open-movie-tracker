@@ -62,16 +62,6 @@ describe('AnalyticsFormat (Section A & Shared Formatting)', () => {
     });
   });
 
-  describe('Rating formatting', () => {
-    it('should format ratings with exactly 1 decimal and star suffix', () => {
-      expect(AnalyticsFormat.formatRating(3.1415)).toBe('3.1★');
-      expect(AnalyticsFormat.formatRating(3.0)).toBe('3.0★');
-      expect(AnalyticsFormat.formatRating(5)).toBe('5.0★');
-      expect(AnalyticsFormat.formatRating(null)).toBe('—');
-      expect(AnalyticsFormat.formatRating(undefined)).toBe('—');
-    });
-  });
-
   describe('Number & Percentage formatting', () => {
     it('should format whole numbers with locale separators', () => {
       expect(AnalyticsFormat.formatCount(1066)).toBe('1,066');

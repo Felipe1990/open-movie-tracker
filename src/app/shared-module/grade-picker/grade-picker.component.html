@@ -1,0 +1,15 @@
+<div class="grade-picker" role="group" aria-label="Your grade">
+  @for (g of grades; track g) {
+    <button
+      type="button"
+      class="grade-btn"
+      [class.is-selected]="grade === g"
+      [attr.data-grade]="g"
+      [attr.aria-pressed]="grade === g"
+      (click)="select(g)"
+    >
+      <ion-icon [name]="icon(g)" aria-hidden="true"></ion-icon>
+      <span>{{ labels[g] }}</span>
+    </button>
+  }
+</div>

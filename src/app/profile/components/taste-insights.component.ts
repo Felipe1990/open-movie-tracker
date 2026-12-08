@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
 import { WatchedEntry, WatchlistEntry } from '../../services/user-data.service';
+import { GRADE_ICON, GRADE_LABEL, ratingToGrade } from '../../services/grade';
 import {
   AnalyticsTasteEngine,
   BayesianAffinityItem,
@@ -27,6 +28,16 @@ export class TasteInsightsComponent implements OnChanges {
   filmAge: FilmAgeInsight | null = null;
   rewatchDynamics: RewatchDynamicsInsight | null = null;
   watchlistPredictions: WatchlistPredictionItem[] = [];
+
+  gradeLabel(rating: number | null | undefined): string {
+    const g = ratingToGrade(rating);
+    return g ? GRADE_LABEL[g] : '—';
+  }
+
+  gradeIcon(rating: number | null | undefined): string {
+    const g = ratingToGrade(rating);
+    return g ? GRADE_ICON[g] : 'remove-outline';
+  }
 
   ngOnChanges(): void {
     this.computeAll();

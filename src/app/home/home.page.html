@@ -18,89 +18,45 @@
   </ion-refresher>
 
   <div class="max-w-4xl mx-auto">
-  <!-- Loading skeleton -->
-  @if (isLoading) {
-  <app-hero-banner [items]="[]" [isLoading]="true"></app-hero-banner>
-  <app-media-carousel
-    title="Trending Today"
-    [items]="[]"
-    mediaType="movie"
-    [isLoading]="true"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Popular Movies"
-    [items]="[]"
-    mediaType="movie"
-    [isLoading]="true"
-  ></app-media-carousel>
-  }
+    <!-- Welcome banner -->
+    <div class="px-4 pt-4">
+      <div
+        class="rounded-2xl p-5"
+        style="background: linear-gradient(135deg, color-mix(in srgb, var(--ion-color-primary) 22%, transparent), color-mix(in srgb, var(--ion-color-primary) 6%, transparent)); border: 1px solid color-mix(in srgb, var(--ion-color-primary) 30%, transparent)"
+      >
+        <h1 class="m-0 text-2xl font-bold" style="color: var(--ion-text-color)">
+          Welcome {{ welcomeName }}
+        </h1>
+      </div>
+    </div>
 
-  <!-- Loaded content -->
-  @if (!isLoading) {
-  <app-hero-banner [items]="heroItems"></app-hero-banner>
-  <app-media-carousel
-    title="Trending Today"
-    [items]="trendingMovies"
-    mediaType="movie"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Trending Today', tab: 'movies', sort: 'popularity.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Trending TV"
-    [items]="trendingTv"
-    mediaType="tv"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Trending TV', tab: 'tv', sort: 'popularity.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Popular Movies"
-    [items]="popularMovies"
-    mediaType="movie"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Popular Movies', tab: 'movies', sort: 'popularity.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Top Rated Movies"
-    [items]="topRatedMovies"
-    mediaType="movie"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Top Rated Movies', tab: 'movies', sort: 'vote_average.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Now Playing"
-    [items]="nowPlaying"
-    mediaType="movie"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Now Playing', tab: 'movies', sort: 'primary_release_date.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Upcoming Movies"
-    [items]="upcoming"
-    mediaType="movie"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Upcoming Movies', tab: 'movies', sort: 'primary_release_date.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Popular TV Shows"
-    [items]="popularTv"
-    mediaType="tv"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Popular TV Shows', tab: 'tv', sort: 'popularity.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Top Rated TV"
-    [items]="topRatedTv"
-    mediaType="tv"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Top Rated TV', tab: 'tv', sort: 'vote_average.desc'}"
-  ></app-media-carousel>
-  <app-media-carousel
-    title="Airing Today"
-    [items]="airingTv"
-    mediaType="tv"
-    seeAllRoute="/discover"
-    [seeAllQueryParams]="{mode: 'list', title: 'Airing Today', tab: 'tv', sort: 'popularity.desc'}"
-  ></app-media-carousel>
-  }
+    <!-- Trending -->
+    <app-media-carousel
+      title="Trending Today"
+      [items]="trendingMovies"
+      mediaType="movie"
+      [isLoading]="isLoading"
+    ></app-media-carousel>
+
+    <!-- Watchlist -->
+    @if (watchlist.length) {
+    <app-media-carousel
+      title="Watchlist"
+      [items]="watchlist"
+      seeAllRoute="/profile/watchlist"
+    ></app-media-carousel>
+    } @else {
+    <div class="pb-2">
+      <h2
+        class="m-0 px-4 pb-2 pt-4 text-base font-bold"
+        style="color: var(--ion-text-color)"
+      >
+        Watchlist
+      </h2>
+      <p class="m-0 px-4 text-sm" style="color: var(--ion-color-medium)">
+        Nothing here yet. Tap the bookmark on any movie or show to add it.
+      </p>
+    </div>
+    }
   </div>
 </ion-content>

@@ -3,7 +3,6 @@
     <ion-searchbar
       [(ngModel)]="query"
       (ionInput)="onSearch($event.detail.value)"
-      (ionChange)="onSearchSubmit()"
       showCancelButton="focus"
       placeholder="Movies, TV shows, people..."
     ></ion-searchbar>
@@ -12,7 +11,7 @@
 
 <ion-content>
   <div class="max-w-4xl mx-auto">
-  @if (query) { @if (isLoading) {
+  @if (isLoading) {
   <ion-list>
     @for (s of [0,1,2,3,4,5]; track s) {
     <ion-item>
@@ -55,264 +54,14 @@
     </ion-item>
     }
   </ion-list>
-  } @if (!isLoading && query && !results.length) {
+  } @if (showNoResults) {
   <div
     class="flex flex-col items-center justify-center px-4 py-16"
     style="color: var(--ion-color-medium)"
   >
     <ion-icon name="search-outline" class="mb-3 text-5xl"></ion-icon>
-    <p>No results for "{{ query }}"</p>
+    <p>No results for "{{ searchedTerm }}"</p>
   </div>
-  } } @if (!query) { @if (isLoadingDiscover) {
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <ion-skeleton-text animated class="h-3.5 w-20"></ion-skeleton-text>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <ion-skeleton-text
-        animated
-        class="h-8 w-[90px] rounded-2xl"
-      ></ion-skeleton-text>
-      <ion-skeleton-text
-        animated
-        class="h-8 w-[70px] rounded-2xl"
-      ></ion-skeleton-text>
-      <ion-skeleton-text
-        animated
-        class="h-8 w-[100px] rounded-2xl"
-      ></ion-skeleton-text>
-    </div>
-  </div>
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <ion-skeleton-text animated class="h-3.5 w-[140px]"></ion-skeleton-text>
-    </div>
-    <div
-      class="flex snap-x gap-3.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      @for (s of [0,1,2,3]; track s) {
-      <div class="basis-[130px]">
-        <ion-skeleton-text
-          animated
-          class="h-[195px] w-[130px] rounded-[10px]"
-        ></ion-skeleton-text>
-      </div>
-      }
-    </div>
-  </div>
-  } @if (!isLoadingDiscover && recentSearches.length) {
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <span
-        class="text-[0.8rem] font-bold tracking-[0.06em]"
-        style="color: var(--ion-color-medium)"
-        >RECENT</span
-      >
-      <button
-        class="cursor-pointer border-0 bg-transparent p-0 text-[0.8rem] font-semibold"
-        style="color: var(--ion-color-primary)"
-        (click)="clearRecent()"
-      >
-        Clear all
-      </button>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      @for (term of recentSearches; track term) {
-      <div
-        class="inline-flex cursor-pointer items-center gap-1.5 rounded-[20px] px-3.5 py-2 text-[0.82rem] font-medium transition-colors active:opacity-90"
-        style="background: var(--ion-color-light); color: var(--ion-color-dark)"
-        (click)="searchRecent(term)"
-      >
-        <span>{{ term }}</span>
-        <ion-icon
-          name="close"
-          class="shrink-0 text-[0.9rem]"
-          style="color: var(--ion-color-medium)"
-          (click)="removeRecent(term, $event)"
-        ></ion-icon>
-      </div>
-      }
-    </div>
-  </div>
-  } @if (!isLoadingDiscover && popularItems.length) {
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <span
-        class="text-[0.8rem] font-bold tracking-[0.06em]"
-        style="color: var(--ion-color-medium)"
-        >POPULAR RIGHT NOW</span
-      >
-      <button
-        class="cursor-pointer border-0 bg-transparent p-0 text-[0.8rem] font-semibold"
-        style="color: var(--ion-color-primary)"
-        (click)="seeAllPopular()"
-      >
-        See all
-      </button>
-    </div>
-    <div
-      class="flex snap-x gap-3.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      @for (item of popularItems; track item; let i = $index) {
-      <div
-        class="w-[130px] flex-[0_0_130px] snap-start cursor-pointer no-underline"
-        [routerLink]="getRoute(item)"
-      >
-        <div
-          class="relative mb-2 aspect-[2/3] w-full overflow-hidden rounded-[10px]"
-          style="background: var(--ion-color-light)"
-        >
-          <img
-            class="block h-full w-full object-cover"
-            [src]="getPoster(item)"
-            [alt]="getTitle(item)"
-            loading="lazy"
-          />
-          <span
-            class="absolute left-1.5 top-1.5 rounded bg-black/70 px-2 py-0.5 text-[0.7rem] font-bold text-white"
-            >#{{ i + 1 }}</span
-          >
-        </div>
-        <p class="m-0 mb-1 truncate text-[0.8rem] font-semibold leading-[1.2]">
-          {{ getTitle(item) }}
-        </p>
-        <div
-          class="flex items-center gap-2 text-[0.72rem] leading-[1.3]"
-          style="color: var(--ion-color-medium)"
-        >
-          @if (getRating(item)) {
-          <span class="inline-flex items-center gap-0.5 text-content">
-            <ion-icon name="star" class="text-xs"></ion-icon>
-            {{ getRating(item) }}
-          </span>
-          }
-          <span style="color: var(--ion-color-medium)"
-            >{{ item.media_type === 'tv' ? 'TV Show' : 'Movie' }}</span
-          >
-        </div>
-      </div>
-      }
-    </div>
-  </div>
-  } @if (!isLoadingDiscover && genres.length) {
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <span
-        class="text-[0.8rem] font-bold tracking-[0.06em]"
-        style="color: var(--ion-color-medium)"
-        >BROWSE BY GENRE</span
-      >
-    </div>
-    <div class="grid grid-cols-2 gap-2.5">
-      @for (genre of genres; track genre) {
-      <div
-        class="relative flex min-h-16 cursor-pointer items-center gap-3 overflow-hidden rounded-xl px-4 py-[18px] transition active:scale-[0.97] active:opacity-90"
-        [style.background]="getGenreColor(genre.id)"
-        (click)="browseGenre(genre.id)"
-      >
-        <ion-icon
-          [name]="getGenreIcon(genre.id)"
-          class="shrink-0 text-2xl text-white/85"
-        ></ion-icon>
-        <span class="text-[0.9rem] font-bold tracking-[0.02em] text-white"
-          >{{ genre.name }}</span
-        >
-      </div>
-      }
-    </div>
-  </div>
-  } @if (!isLoadingDiscover && trendingSearches.length) {
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <span
-        class="text-[0.8rem] font-bold tracking-[0.06em]"
-        style="color: var(--ion-color-medium)"
-        >TRENDING SEARCHES</span
-      >
-    </div>
-    <div class="flex flex-col">
-      @for (item of trendingSearches; track item; let i = $index) {
-      <div
-        class="flex cursor-pointer items-center gap-3.5 border-b py-3 no-underline last:border-b-0"
-        style="border-color: var(--ion-color-light)"
-        [routerLink]="getRoute(item)"
-      >
-        <span
-          class="min-w-6 text-center text-[1.1rem] font-bold"
-          style="color: var(--ion-color-medium)"
-          >{{ i + 1 }}</span
-        >
-        <ion-thumbnail
-          class="h-[66px] w-11 shrink-0 overflow-hidden [--border-radius:6px]"
-        >
-          <img
-            class="block h-full w-full object-cover"
-            [src]="getPoster(item)"
-            [alt]="getTitle(item)"
-            loading="lazy"
-          />
-        </ion-thumbnail>
-        <div class="min-w-0 flex-1">
-          <p class="m-0 mb-0.5 truncate text-[0.9rem] font-semibold">
-            {{ getTitle(item) }}
-          </p>
-          <p class="m-0 text-xs" style="color: var(--ion-color-medium)">
-            {{ getSubtitle(item) }}
-          </p>
-        </div>
-        <ion-icon
-          name="chevron-forward"
-          class="shrink-0 text-[1.1rem]"
-          style="color: var(--ion-color-medium)"
-        ></ion-icon>
-      </div>
-      }
-    </div>
-  </div>
-  } @if (!isLoadingDiscover && trendingPeople.length) {
-  <div class="px-6 py-4">
-    <div class="mb-3.5 flex items-center justify-between">
-      <span
-        class="text-[0.8rem] font-bold tracking-[0.06em]"
-        style="color: var(--ion-color-medium)"
-        >TRENDING PEOPLE</span
-      >
-      <button
-        class="cursor-pointer border-0 bg-transparent p-0 text-[0.8rem] font-semibold"
-        style="color: var(--ion-color-primary)"
-        (click)="seeAllPeople()"
-      >
-        See all
-      </button>
-    </div>
-    <div
-      class="flex snap-x gap-[18px] overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      @for (person of trendingPeople; track person) {
-      <div
-        class="flex flex-[0_0_74px] snap-start cursor-pointer flex-col items-center gap-2 no-underline"
-        [routerLink]="['/person', person.id]"
-      >
-        <div
-          class="h-16 w-16 shrink-0 overflow-hidden rounded-full"
-          style="background: var(--ion-color-light)"
-        >
-          <img
-            class="block h-full w-full object-cover"
-            [src]="getPoster(person)"
-            [alt]="person.name"
-            loading="lazy"
-          />
-        </div>
-        <p
-          class="m-0 max-w-[74px] truncate text-center text-[0.72rem] font-medium leading-[1.2]"
-        >
-          {{ person.name }}
-        </p>
-      </div>
-      }
-    </div>
-  </div>
-  } }
+  }
   </div>
 </ion-content>

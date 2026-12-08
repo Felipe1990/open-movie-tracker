@@ -14,11 +14,6 @@ const routes: Routes = [
       import('./watched/watched.module').then((m) => m.WatchedPageModule),
   },
   {
-    path: 'favorite',
-    loadChildren: () =>
-      import('./favorite/favorite.module').then((m) => m.FavoritePageModule),
-  },
-  {
     path: 'watchlist',
     loadChildren: () =>
       import('./watchlist/watchlist.module').then((m) => m.WatchlistPageModule),

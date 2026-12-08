@@ -9,6 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { LogSheetService } from 'src/app/shared-module/log-sheet/log-sheet.service';
+import { Grade, GRADE_ICON, GRADE_LABEL, gradeOf } from 'src/app/services/grade';
 import { UserDataService } from 'src/app/services/user-data.service';
 
 @Component({
@@ -48,12 +49,20 @@ export class PosterCardComponent implements OnChanges, OnDestroy {
     return d ? d.substring(0, 4) : '';
   }
 
-  get userRating(): number | null {
+  get userGrade(): Grade | null {
     if (!this.item) {
       return null;
     }
     const mt = (this.item.media_type || this.mediaType) as 'movie' | 'tv';
-    return this.userData.getWatchedEntry(mt, this.item.id)?.rating || null;
+    return gradeOf(this.userData.getWatchedEntry(mt, this.item.id));
+  }
+
+  get userGradeIcon(): string {
+    return this.userGrade ? GRADE_ICON[this.userGrade].replace('-outline', '') : '';
+  }
+
+  get userGradeLabel(): string {
+    return this.userGrade ? GRADE_LABEL[this.userGrade] : '';
   }
 
   ngOnChanges(changes: SimpleChanges) {

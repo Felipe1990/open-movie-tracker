@@ -42,7 +42,7 @@
 
 .status-title {
   font-size: 0.75rem;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .progress-counts {
@@ -58,7 +58,7 @@
   border-radius: 6px;
   border: 1px solid var(--app-border, rgba(52, 58, 64, 0.7));
   background: rgba(var(--app-bg-secondary-rgb, 33, 37, 41), 0.6);
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -99,7 +99,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 0.65rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
 }
 
 .current-title {

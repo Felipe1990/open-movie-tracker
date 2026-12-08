@@ -105,16 +105,6 @@ export class AnalyticsFormat {
   }
 
   /**
-   * Rating formatter: 1 decimal place with ★ suffix.
-   */
-  public static formatRating(rating: number | null | undefined): string {
-    if (typeof rating !== 'number' || isNaN(rating)) {
-      return '—';
-    }
-    return `${rating.toFixed(1)}★`;
-  }
-
-  /**
    * Locale number formatter.
    */
   public static formatCount(count: number): string {
@@ -218,11 +208,6 @@ export const formatDurationHero = (hours: number): string =>
 
 export const formatDurationDetail = (hours: number): string =>
   AnalyticsFormat.formatDurationDetailed(Math.round(hours * 60));
-
-export const formatRating = (rating: number | null | undefined, decimals = 1): string => {
-  if (typeof rating !== 'number' || isNaN(rating)) return '—';
-  return rating.toFixed(decimals);
-};
 
 export const formatLanguage = (code: string): string =>
   AnalyticsFormat.getLanguageName(code);

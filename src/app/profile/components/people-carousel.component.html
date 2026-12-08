@@ -51,9 +51,17 @@
         <span class="person-count">{{ person.count }} {{ person.count === 1 ? 'title' : 'titles' }}</span>
 
         @if (person.avgRating !== null) {
+        @if (gradeOfAverage(person.avgRating); as grade) {
+
         <span class="rating-chip" [ngClass]="getRatingClass(person.avgRating)">
-          ★ {{ person.avgRating }}
+
+          <ion-icon [name]="gradeIcon(grade)"></ion-icon>
+
+          {{ GRADE_LABEL[grade] }}
+
         </span>
+
+        }
         }
       </a>
       }

@@ -89,10 +89,6 @@ ion-textarea {
   gap: 10px;
 }
 
-.row-main {
-  min-width: 0;
-}
-
 .row-title {
   margin: 0;
   font-size: 0.9rem;
@@ -137,12 +133,6 @@ ion-textarea {
 .pill.is-active {
   border-color: rgba(var(--ion-color-primary-rgb), 0.7);
   background: rgba(var(--ion-color-primary-rgb), 0.2);
-}
-
-.liked-pill.is-active {
-  border-color: rgba(var(--ion-color-danger-rgb), 0.7);
-  background: rgba(var(--ion-color-danger-rgb), 0.18);
-  color: var(--app-text);
 }
 
 .section-block {

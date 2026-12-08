@@ -231,20 +231,15 @@
         </div>
       </div>
 
-      <!-- Rating Section -->
+      <!-- Grade Section -->
       <div class="form-section mb-4 p-3 rounded-xl border">
         <div class="flex items-center justify-between mb-2">
-          <span class="section-title font-semibold text-sm">Rating</span>
-          <span class="rating-label text-xs font-bold" [style.color]="'var(--ion-color-primary)'">
-            {{ rating ? (rating | number: '1.1-1') + ' / 5.0' : 'No rating' }}
-          </span>
+          <span class="section-title font-semibold text-sm">Your grade</span>
         </div>
-        <div class="rating-stars flex justify-center py-1">
-          <app-star-rating
-            [rating]="rating"
-            (ratingChange)="rating = $event"
-          ></app-star-rating>
-        </div>
+        <app-grade-picker
+          [grade]="grade"
+          (gradeChange)="grade = $event"
+        ></app-grade-picker>
       </div>
 
       <!-- Watched Date Section -->
@@ -273,18 +268,8 @@
         </div>
       </div>
 
-      <!-- Toggles: Liked & Rewatch -->
+      <!-- Toggle: Rewatch -->
       <div class="form-section mb-4 p-3 rounded-xl border flex gap-3">
-        <button
-          type="button"
-          class="pill-toggle flex-1"
-          [class.active]="liked"
-          (click)="liked = !liked"
-        >
-          <ion-icon [name]="liked ? 'heart' : 'heart-outline'"></ion-icon>
-          <span>Liked</span>
-        </button>
-
         <button
           type="button"
           class="pill-toggle flex-1"

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CalendarDate } from 'src/app/services/calendar-date';
+import { GRADE_ICON, GRADE_LABEL, Grade, gradeOf } from 'src/app/services/grade';
 import {
   UserDataService,
   WatchedEntry,
@@ -13,6 +14,17 @@ import {
 })
 export class UserReviewsPage {
   searchTerm = '';
+
+  readonly GRADE_LABEL = GRADE_LABEL;
+  readonly gradeOf = gradeOf;
+
+  gradeIcon(grade: Grade): string {
+    return GRADE_ICON[grade].replace('-outline', '');
+  }
+
+  gradeColor(grade: Grade): string {
+    return grade === 'like' ? 'primary' : grade === 'dislike' ? 'danger' : 'medium';
+  }
 
   constructor(private userData: UserDataService) {}
 

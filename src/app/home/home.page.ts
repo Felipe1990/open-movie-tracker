@@ -1,8 +1,9 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { forkJoin, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { HapticFeedbackService } from '../services/haptic-feedback.service';
 import { NetworkService } from '../services/network.service';
 import { TmdbService } from '../services/tmdb.service';
+import { UserDataService } from '../services/user-data.service';
 
 @Component({
   selector: 'app-home',
@@ -11,16 +12,8 @@ import { TmdbService } from '../services/tmdb.service';
 })
 export class HomePage implements OnInit, OnDestroy {
   trendingMovies: any[] = [];
-  trendingTv: any[] = [];
-  popularMovies: any[] = [];
-  topRatedMovies: any[] = [];
-  nowPlaying: any[] = [];
-  upcoming: any[] = [];
-  popularTv: any[] = [];
-  topRatedTv: any[] = [];
-  airingTv: any[] = [];
-
-  heroItems: any[] = [];
+  watchlist: any[] = [];
+  welcomeName = 'Felipe';
   isLoading = true;
   isOffline = !navigator.onLine;
   private networkSub = Subscription.EMPTY;
@@ -29,6 +22,7 @@ export class HomePage implements OnInit, OnDestroy {
     private tmdb: TmdbService,
     private network: NetworkService,
     private haptics: HapticFeedbackService,
+    private userData: UserDataService,
   ) {}
 
   ngOnInit() {
@@ -38,73 +32,42 @@ export class HomePage implements OnInit, OnDestroy {
     this.loadData();
   }
 
+  ionViewWillEnter() {
+    this.loadWatchlist();
+    this.loadWelcomeName();
+  }
+
   ngOnDestroy() {
     this.networkSub.unsubscribe();
   }
 
+  private loadWatchlist() {
+    this.watchlist = this.userData.getWatchlist();
+  }
+
+  private loadWelcomeName() {
+    const name = (this.userData.getProfile().displayName || '').trim();
+    this.welcomeName = name && name !== 'Movie Fan' ? name : 'Felipe';
+  }
+
   loadData(event?: any) {
     this.isLoading = true;
-    forkJoin({
-      trendingAll: this.tmdb.getTrendingAll('day', 1),
-      trendingMovies: this.tmdb.getTrendingMovies(1),
-      trendingTv: this.tmdb.getTrendingTv(1),
-      popularMovies: this.tmdb.getPopularMovies(1),
-      topRatedMovies: this.tmdb.getTopRatedMovies(1),
-      nowPlaying: this.tmdb.getNowPlayingMovies(1),
-      upcoming: this.tmdb.getUpcomingMovies(1),
-      popularTv: this.tmdb.getPopularTv(1),
-      topRatedTv: this.tmdb.getTopRatedTv(1),
-      airingTv: this.tmdb.getAiringTodayTv(1),
-    }).subscribe({
+    this.loadWatchlist();
+    this.loadWelcomeName();
+    this.tmdb.getTrendingMovies(1).subscribe({
       next: (data: any) => {
-        this.heroItems = (data.trendingAll?.results || [])
-          .slice(0, 5)
-          .map((i: any) => ({
-            ...i,
-            media_type: i.media_type || 'movie',
-          }));
-        this.trendingMovies = (data.trendingMovies?.results || []).map(
-          (i: any) => ({ ...i, media_type: 'movie' }),
-        );
-        this.trendingTv = (data.trendingTv?.results || []).map((i: any) => ({
-          ...i,
-          media_type: 'tv',
-        }));
-        this.popularMovies = (data.popularMovies?.results || []).map(
-          (i: any) => ({ ...i, media_type: 'movie' }),
-        );
-        this.topRatedMovies = (data.topRatedMovies?.results || []).map(
-          (i: any) => ({ ...i, media_type: 'movie' }),
-        );
-        this.nowPlaying = (data.nowPlaying?.results || []).map((i: any) => ({
+        this.trendingMovies = (data?.results || []).map((i: any) => ({
           ...i,
           media_type: 'movie',
-        }));
-        this.upcoming = (data.upcoming?.results || []).map((i: any) => ({
-          ...i,
-          media_type: 'movie',
-        }));
-        this.popularTv = (data.popularTv?.results || []).map((i: any) => ({
-          ...i,
-          media_type: 'tv',
-        }));
-        this.topRatedTv = (data.topRatedTv?.results || []).map((i: any) => ({
-          ...i,
-          media_type: 'tv',
-        }));
-        this.airingTv = (data.airingTv?.results || []).map((i: any) => ({
-          ...i,
-          media_type: 'tv',
         }));
         this.isLoading = false;
       },
       error: () => {
         this.isLoading = false;
+        event?.target.complete();
       },
       complete: () => {
-        if (event) {
-          event.target.complete();
-        }
+        event?.target.complete();
       },
     });
   }

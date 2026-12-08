@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { formatRating } from '../../services/analytics-format';
+import { GRADES, GRADE_ICON, GRADE_LABEL, Grade } from '../../services/grade';
 
-interface HistogramRow {
+interface GradeRow {
+  grade: Grade;
   label: string;
-  ratingValue: number;
+  icon: string;
   count: number;
-  heightPercent: number;
+  percent: number;
+  widthPercent: number;
   isPeak: boolean;
 }
 
@@ -17,43 +19,32 @@ interface HistogramRow {
   standalone: false,
 })
 export class RatingsHistogramComponent {
-  @Input() ratingsDistribution: Record<string, number> = {};
-  @Input() averageRating: number | null = null;
-  @Input() totalRated = 0;
+  @Input() gradeCounts: Record<Grade, number> = { like: 0, meh: 0, dislike: 0 };
   @Input() selectedYear?: string | number;
 
-  get computedTotalRated(): number {
-    if (this.totalRated > 0) return this.totalRated;
-    return Object.values(this.ratingsDistribution || {}).reduce((a, b) => a + b, 0);
+  get total(): number {
+    return GRADES.reduce((sum, g) => sum + (this.gradeCounts?.[g] || 0), 0);
   }
 
-  get formattedAverage(): string {
-    return this.averageRating !== null ? formatRating(this.averageRating, 2) : '—';
-  }
-
-  get compactAverage(): string {
-    return this.averageRating !== null ? formatRating(this.averageRating, 1) : '—';
-  }
-
-  get rows(): HistogramRow[] {
-    const keys = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
-    const rawRows = keys.map((ratingValue) => {
-      const label = ratingValue.toFixed(1);
-      const count = this.ratingsDistribution[label] || 0;
-      return { label, ratingValue, count };
+  get rows(): GradeRow[] {
+    const total = this.total;
+    const max = Math.max(...GRADES.map((g) => this.gradeCounts?.[g] || 0), 0);
+    return GRADES.map((grade) => {
+      const count = this.gradeCounts?.[grade] || 0;
+      return {
+        grade,
+        label: GRADE_LABEL[grade],
+        icon: GRADE_ICON[grade],
+        count,
+        percent: total > 0 ? Math.round((100 * count) / total) : 0,
+        widthPercent: max > 0 && count > 0 ? Math.max(4, (count / max) * 100) : 0,
+        isPeak: max > 0 && count === max,
+      };
     });
-
-    const maxCount = Math.max(...rawRows.map((r) => r.count), 0);
-
-    return rawRows.map((r) => ({
-      ...r,
-      heightPercent: maxCount > 0 && r.count > 0 ? Math.max(5, (r.count / maxCount) * 100) : 0,
-      isPeak: maxCount > 0 && r.count === maxCount,
-    }));
   }
 
-  get peakRatingLabel(): string | null {
+  get peakLabel(): string | null {
     const peak = this.rows.find((r) => r.isPeak);
-    return peak && peak.count > 0 ? `${peak.label}★ (${peak.count})` : null;
+    return peak ? `${peak.label} (${peak.count})` : null;
   }
 }

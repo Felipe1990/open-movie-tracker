@@ -63,6 +63,9 @@
 }
 
 .tv-title {
+  /* Always on a dark backdrop + black gradient, whatever the theme. */
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   font-size: 1.2rem;
   font-weight: 800;
   margin: 0 0 4px;
@@ -73,7 +76,8 @@
 .tv-genres,
 .tv-creator {
   font-size: 0.78rem;
-  color: var(--ion-color-medium);
+  /* On the always-dark hero backdrop, whatever the theme. */
+  color: rgba(255, 255, 255, 0.78);
   margin: 0 0 3px;
 }
 
@@ -137,13 +141,25 @@
 }
 
 .tv-user-rating {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
   font-size: 0.7rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
+
+  &[data-grade='dislike'] {
+    background: var(--ion-color-danger);
+    color: var(--ion-color-danger-contrast);
+  }
+
+  &[data-grade='meh'] {
+    background: var(--ion-color-medium);
+    color: var(--ion-color-medium-contrast);
+  }
 }
 
 .action-bar {

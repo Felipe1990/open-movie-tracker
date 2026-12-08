@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ToastService } from './toast.service';
 import { CalendarDate } from './calendar-date';
+import { Grade, GRADES, gradeOf } from './grade';
 
 export interface UserProfile {
   displayName: string;
@@ -165,6 +166,10 @@ export interface UserStats {
   watchedByMonth: { month: string; count: number }[];
   topGenres: { name: string; count: number }[];
   likedCount: number;
+  /** Titles per grade (latest entry per title); ungraded titles are not counted. */
+  gradeCounts: Record<Grade, number>;
+  /** Share of graded titles that are Like (0-100), null when nothing is graded. */
+  likedPercent: number | null;
   rewatches: number;
   firstWatches: number;
   rewatchPercentage: number;
@@ -717,7 +722,7 @@ export class UserDataService {
   }
 
   isLiked(mediaType: string, id: number): boolean {
-    return this.getAllWatchedEntriesFor(mediaType, id).some((e) => e.liked);
+    return gradeOf(this.getWatchedEntry(mediaType, id)) === 'like';
   }
 
   // ── Watchlist ────────────────────────────────────────────────────────────
@@ -1333,7 +1338,34 @@ export class UserDataService {
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
 
-    const likedCount = watched.filter((e) => e.liked).length;
+    // Grades: one per title, taken from its latest entry in the selected period
+    const latestByTitle = new Map<string, WatchedEntry>();
+    watched.forEach((e) => {
+      const key = `${e.media_type}:${e.id}`;
+      const prev = latestByTitle.get(key);
+      if (!prev) {
+        latestByTitle.set(key, e);
+        return;
+      }
+      const newer = prev.dateUnknown && !e.dateUnknown
+        ? true
+        : !prev.dateUnknown && e.dateUnknown
+          ? false
+          : (e.watchedAt || '').localeCompare(prev.watchedAt || '') > 0;
+      if (newer) {
+        latestByTitle.set(key, e);
+      }
+    });
+    const gradeCounts: Record<Grade, number> = { like: 0, meh: 0, dislike: 0 };
+    latestByTitle.forEach((e) => {
+      const g = gradeOf(e);
+      if (g) {
+        gradeCounts[g] += 1;
+      }
+    });
+    const gradedTotal = GRADES.reduce((sum, g) => sum + gradeCounts[g], 0);
+    const likedPercent = gradedTotal > 0 ? Math.round((100 * gradeCounts.like) / gradedTotal) : null;
+    const likedCount = gradeCounts.like;
 
     // Rewatches
     const rewatches = watched.filter((e) => e.rewatch).length;
@@ -1611,6 +1643,8 @@ export class UserDataService {
       watchedByMonth,
       topGenres,
       likedCount,
+      gradeCounts,
+      likedPercent,
       rewatches,
       firstWatches,
       rewatchPercentage,

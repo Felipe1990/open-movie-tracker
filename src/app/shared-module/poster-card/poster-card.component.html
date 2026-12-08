@@ -22,9 +22,13 @@
         ⭐ {{ item.vote_average | number: "1.1-1" }}
       </span>
     }
-    @if (userRating) {
-      <span class="absolute right-1 top-1 rounded px-[5px] py-0.5 text-[0.65rem] font-bold text-white" style="background: var(--ion-color-primary)">
-        ★{{ userRating }}
+    @if (userGrade) {
+      <span
+        class="absolute right-1 top-1 flex items-center rounded px-[5px] py-0.5 text-[0.8rem] text-white"
+        [style.background]="userGrade === 'like' ? 'var(--ion-color-primary)' : userGrade === 'dislike' ? 'var(--ion-color-danger)' : 'var(--ion-color-medium)'"
+        [attr.aria-label]="userGradeLabel"
+      >
+        <ion-icon [name]="userGradeIcon"></ion-icon>
       </span>
     }
   </div>

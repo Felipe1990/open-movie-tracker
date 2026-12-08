@@ -50,13 +50,13 @@
         (click)="openPoster()"
       ></ion-img>
       <div class="min-w-0 flex-1">
-        <h1 class="m-0 mb-1 text-[1.2rem] font-extrabold leading-[1.2]">
+        <h1 class="hero-title m-0 mb-1 text-[1.2rem] font-extrabold leading-[1.2]">
           {{ movie.title }}
         </h1>
         @if (movie.tagline) {
         <p
           class="m-0 mb-[3px] text-[0.78rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: rgba(255, 255, 255, 0.78)"
         >
           <i>{{ movie.tagline }}</i>
         </p>
@@ -74,18 +74,18 @@
             >{{ contentRating }}</span
           >
           } @if (year) {
-          <span class="text-[0.78rem]" style="color: var(--ion-color-medium)"
+          <span class="text-[0.78rem]" style="color: rgba(255, 255, 255, 0.78)"
             >{{ year }}</span
           >
           } @if (movie.runtime) {
-          <span class="text-[0.78rem]" style="color: var(--ion-color-medium)"
+          <span class="text-[0.78rem]" style="color: rgba(255, 255, 255, 0.78)"
             >{{ runtimeDisplay }}</span
           >
-          } @if (userRating) {
+          } @if (userGrade) {
           <span
-            class="inline-block rounded px-2 py-0.5 text-[0.7rem] font-bold text-white"
-            style="background: var(--ion-color-primary)"
-            >★{{ userRating }}</span
+            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.7rem] font-bold text-white"
+            [style.background]="userGrade === 'like' ? 'var(--ion-color-primary)' : userGrade === 'dislike' ? 'var(--ion-color-danger)' : 'var(--ion-color-medium)'"
+            ><ion-icon [name]="userGradeIcon"></ion-icon>{{ userGradeLabel }}</span
           >
           }
         </div>
@@ -126,22 +126,14 @@
           shape="round"
           fill="clear"
           size="small"
-          [color]="isLiked() ? 'danger' : 'medium'"
-          (click)="toggleLiked()"
+          [color]="onWatchlist ? 'primary' : 'medium'"
+          [attr.aria-label]="onWatchlist ? 'Remove from watchlist' : 'Add to watchlist'"
+          (click)="toggleWatchlist()"
         >
           <ion-icon
             slot="icon-only"
-            [name]="isLiked() ? 'heart' : 'heart-outline'"
+            [name]="onWatchlist ? 'bookmark' : 'bookmark-outline'"
           ></ion-icon>
-        </ion-button>
-        <ion-button
-          shape="round"
-          fill="clear"
-          size="small"
-          color="medium"
-          (click)="openListActionSheet()"
-        >
-          <ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
         </ion-button>
       </div>
     </div>
@@ -386,37 +378,6 @@
             {{ person.character }}
           </p>
         </div>
-        }
-      </div>
-    </div>
-    }
-    <!-- Included In -->
-    @if (featuredLists.length) {
-    <div class="pt-3">
-      <div class="mb-2 flex items-center justify-between px-4">
-        <h2 class="m-0 text-base font-extrabold">Included In</h2>
-        @if (allListsCount > 3) {
-        <a
-          class="text-[0.8rem] font-semibold no-underline"
-          style="color: var(--ion-color-primary)"
-          [routerLink]="['/movie', movie.id, 'lists']"
-        >View more</a>
-        }
-      </div>
-      <div
-        class="flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scroll-padding-left:16px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        @for (list of featuredLists; track list.id) {
-        <app-list-card
-          [title]="list.name"
-          [count]="list.item_count || 0"
-          [subtitle]="list.creator_username"
-          [posters]="getListCoverPosters(list)"
-          [showBookmark]="true"
-          [isBookmarked]="isListBookmarked(list.id)"
-          [routerLink]="['/list', list.id]"
-          (bookmarkClick)="toggleListBookmark(list)"
-        ></app-list-card>
         }
       </div>
     </div>

@@ -1,3 +1,10 @@
+/* The hero always sits on a dark backdrop + black gradient, so its title is
+   always white, whatever the theme. */
+.hero-title {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
 .film-hero__bg {
   position: absolute;
   inset: 0;

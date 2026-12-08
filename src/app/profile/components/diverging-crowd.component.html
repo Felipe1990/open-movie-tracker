@@ -6,19 +6,14 @@
     </div>
 
     <div class="diverging-chips">
-      @if (contrarianScore !== null) {
-      <span class="score-chip" title="Mean absolute divergence from TMDb community">
-        Contrarian: ±{{ contrarianScore }}★
-      </span>
-      }
-      @if (generosityScore !== null) {
+      @if (biasLabel) {
       <span
         class="score-chip"
-        [class.score-chip--pos]="generosityScore > 0"
-        [class.score-chip--neg]="generosityScore < 0"
-        title="Net average divergence: positive means you rate higher than consensus"
+        [class.score-chip--pos]="generosityScore! > 0"
+        [class.score-chip--neg]="generosityScore! < 0"
+        title="Whether your grades run above or below the TMDb consensus"
       >
-        Bias: {{ generosityScore > 0 ? '+' : '' }}{{ generosityScore }}★
+        {{ biasLabel }}
       </span>
       }
     </div>
@@ -39,11 +34,10 @@
           <div class="delta-info">
             <span class="delta-title" [title]="item.title">{{ item.title }}</span>
             <div class="delta-ratings">
-              <span class="user-score font-bold">You: {{ item.userRating }}★</span>
+              <span class="user-score font-bold"><ion-icon [name]="gradeIcon(item)"></ion-icon> You: {{ gradeLabel(item) }}</span>
               <span class="tmdb-score">TMDb: {{ item.tmdbRating }}★</span>
             </div>
           </div>
-          <span class="delta-badge delta-badge--above">+{{ item.delta }}★</span>
         </div>
         }
       </div>
@@ -63,11 +57,10 @@
           <div class="delta-info">
             <span class="delta-title" [title]="item.title">{{ item.title }}</span>
             <div class="delta-ratings">
-              <span class="user-score font-bold">You: {{ item.userRating }}★</span>
+              <span class="user-score font-bold"><ion-icon [name]="gradeIcon(item)"></ion-icon> You: {{ gradeLabel(item) }}</span>
               <span class="tmdb-score">TMDb: {{ item.tmdbRating }}★</span>
             </div>
           </div>
-          <span class="delta-badge delta-badge--below">{{ item.delta }}★</span>
         </div>
         }
       </div>

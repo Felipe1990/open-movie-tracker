@@ -12,6 +12,7 @@ import { Subject, Subscription, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { CalendarDate } from 'src/app/services/calendar-date';
+import { Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
 import { MetadataBackfillService } from 'src/app/services/metadata-backfill.service';
 import { TmdbService } from 'src/app/services/tmdb.service';
 import { ToastService } from 'src/app/services/toast.service';
@@ -61,12 +62,11 @@ export class QuickLogModalComponent implements OnInit, AfterViewInit, OnDestroy 
   // Compact Log Step state
   selectedItem: QuickLogMediaItem | null = null;
   existingEntry: WatchedEntry | null = null;
-  rating: number | null = null;
+  grade: Grade | null = null;
   watchedDate: string = CalendarDate.today();
   maxDate: string = CalendarDate.today();
   dateUnknown = false;
   rewatch = false;
-  liked = false;
   review = '';
   tags: string[] = [];
   tagInput = '';
@@ -277,8 +277,7 @@ export class QuickLogModalComponent implements OnInit, AfterViewInit, OnDestroy 
     this.existingEntry = existing;
 
     if (existing) {
-      this.rating = existing.rating;
-      this.liked = existing.liked;
+      this.grade = gradeOf(existing);
       this.rewatch = existing.rewatch;
       this.review = existing.review || '';
       this.tags = [...(existing.tags || [])];
@@ -288,8 +287,7 @@ export class QuickLogModalComponent implements OnInit, AfterViewInit, OnDestroy 
         this.showReviewAndTags = true;
       }
     } else {
-      this.rating = null;
-      this.liked = false;
+      this.grade = null;
       this.rewatch = false;
       this.review = '';
       this.tags = [];
@@ -343,8 +341,7 @@ export class QuickLogModalComponent implements OnInit, AfterViewInit, OnDestroy 
       watchedAt: finalWatchedAt,
       dateUnknown: this.dateUnknown,
       rewatch: this.rewatch,
-      rating: this.rating,
-      liked: this.liked,
+      ...gradeToEntryFields(this.grade),
       review: this.review.trim(),
       tags: this.tags,
       release_date: item.release_date,

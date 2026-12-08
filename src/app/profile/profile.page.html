@@ -2,9 +2,6 @@
   <ion-toolbar>
     <ion-title>Profile</ion-title>
     <ion-buttons slot="end">
-      <ion-button color="primary" (click)="openEditProfile()" aria-label="Edit Profile">
-        <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-      </ion-button>
       <ion-button routerLink="/settings" aria-label="Settings">
         <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
       </ion-button>
@@ -13,205 +10,10 @@
 </ion-header>
 
 <ion-content>
-  <!-- 2.35:1 Cinematic Cover -->
-  <div class="profile-cover-container">
-    <div
-      class="profile-cover"
-      [class.has-image]="coverBackdropUrl && !coverImageFailed"
-      (click)="openCoverActions()"
-    >
-      @if (coverBackdropUrl && !coverImageFailed) {
-      <img
-        [src]="coverBackdropUrl"
-        class="cover-image"
-        (error)="onCoverError()"
-        alt="Profile cover backdrop"
-        loading="lazy"
-      />
-      } @else {
-      <div class="cover-gradient-fallback"></div>
-      }
-      <div class="cover-scrim"></div>
-
-      <button
-        class="cover-action-btn"
-        (click)="openCoverActions(); $event.stopPropagation()"
-        aria-label="Change profile cover"
-      >
-        <ion-icon name="camera-outline"></ion-icon>
-        <span class="cover-btn-label">Cover</span>
-      </button>
-    </div>
-
-    <!-- Avatar & Identity Overlap -->
-    <div class="profile-identity-overlap">
-      <div
-        class="avatar-wrapper cursor-pointer"
-        (click)="openAvatarActions()"
-      >
-        @if (profile.avatarBase64) {
-        <img [src]="profile.avatarBase64" class="h-full w-full object-cover" alt="User avatar" />
-        } @else {
-        <ion-icon
-          name="person-circle-outline"
-          class="h-full w-full text-[5.5rem] text-muted"
-        ></ion-icon>
-        }
-      </div>
-    </div>
-  </div>
-
-  <!-- User Bio & Metadata -->
-  <div class="px-4 pb-2 pt-11">
-    <div class="min-w-0">
-      <h1 class="m-0 text-xl font-black text-main">{{ profile.displayName || 'Film Curator' }}</h1>
-      @if (profile.bio) {
-      <p class="m-0 mt-1 text-xs text-muted leading-relaxed">
-        {{ profile.bio }}
-      </p>
-      }
-      <p class="m-0 mt-1.5 text-[0.72rem] text-step-300">
-        Member since {{ profile.joinedAt | date:'MMMM yyyy' }}
-      </p>
-    </div>
-  </div>
-
-  <!-- Summary Metric Strip (5 Compact Tiles) -->
-  <div class="px-4 py-2">
-    <div class="grid grid-cols-5 gap-1.5">
-      <div class="metric-tile">
-        <span class="metric-val">{{ stats.totalWatched }}</span>
-        <span class="metric-lbl">Films</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val">{{ stats.totalHoursEstimated }}h</span>
-        <span class="metric-lbl">Hours</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val text-primary">{{ stats.averageRating ? stats.averageRating.toFixed(1) + '★' : '—' }}</span>
-        <span class="metric-lbl">Avg Rating</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val">{{ stats.rewatches }}</span>
-        <span class="metric-lbl">Rewatches</span>
-      </div>
-      <div class="metric-tile">
-        <span class="metric-val">{{ currentYearWatchedCount }}</span>
-        <span class="metric-lbl">This Year</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Metadata Enrichment Coverage Notice -->
-  @if (stats.coverageNotice) {
-  <div class="px-4 py-2">
-    <div class="coverage-banner">
-      <div class="flex items-start gap-2.5">
-        <ion-icon name="information-circle-outline" class="text-primary text-xl shrink-0 mt-0.5"></ion-icon>
-        <div class="flex-1 min-w-0">
-          <p class="m-0 text-xs font-bold text-main">{{ stats.coverageNotice }}</p>
-          <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-step-100">
-            <div class="h-full bg-primary transition-all duration-300" [style.width.%]="stats.coveragePercentage"></div>
-          </div>
-          <p class="m-0 mt-1 text-[0.68rem] text-muted">
-            {{ stats.coveragePercentage }}% enriched · Analytics update automatically
-          </p>
-        </div>
-        <button
-          class="refresh-btn shrink-0"
-          (click)="refreshStatsData()"
-          [disabled]="(backfillProgress$ | async)?.isRunning"
-        >
-          <ion-icon
-            name="refresh-outline"
-            [class.animate-spin]="(backfillProgress$ | async)?.isRunning"
-          ></ion-icon>
-          <span>Refresh</span>
-        </button>
-      </div>
-    </div>
-  </div>
-  }
-
-  <!-- Favorite Films Section -->
-  <div class="px-4 py-2">
-    <div class="mb-2 flex items-center justify-between">
-      <p class="section-title">Favourite Films</p>
-      <button class="profile-text-btn" (click)="toggleFavoritesEdit()">
-        {{ isEditingFavorites ? 'Done' : 'Edit' }}
-      </button>
-    </div>
-
-    @if (visibleFavorites.length > 0) {
-    <div class="favorites-row">
-      @for (fav of visibleFavorites; track fav.id + ':' + fav.media_type; let i = $index) {
-      <div class="favorite-item">
-        <div
-          [routerLink]="isEditingFavorites ? null : ['/' + (fav.media_type === 'tv' ? 'tv' : 'movie'), fav.id]"
-          class="relative aspect-[2/3] overflow-hidden rounded-lg bg-bg-base border border-border"
-        >
-          <img
-            [src]="fav.poster_path ? 'https://image.tmdb.org/t/p/w185' + fav.poster_path : 'assets/no-image.png'"
-            [alt]="fav.title"
-            class="h-full w-full object-cover"
-            loading="lazy"
-          />
-          @if (isEditingFavorites) {
-          <div class="favorite-controls">
-            <button
-              class="favorite-ctrl"
-              [disabled]="!canMoveFavoriteLeft(i)"
-              (click)="moveFavorite(i, -1)"
-              aria-label="Move left"
-            >
-              <ion-icon name="arrow-back-outline"></ion-icon>
-            </button>
-            <button
-              class="favorite-ctrl favorite-ctrl--danger"
-              (click)="removeFavorite(fav)"
-              aria-label="Remove favorite"
-            >
-              <ion-icon name="close-outline"></ion-icon>
-            </button>
-            <button
-              class="favorite-ctrl"
-              [disabled]="!canMoveFavoriteRight(i)"
-              (click)="moveFavorite(i, 1)"
-              aria-label="Move right"
-            >
-              <ion-icon name="arrow-forward-outline"></ion-icon>
-            </button>
-          </div>
-          }
-        </div>
-      </div>
-      }
-      @if (visibleFavorites.length < 4) {
-      <button (click)="openAddFavorite()" class="favorite-item favorite-item--add" aria-label="Add favorite">
-        <ion-icon name="add" class="text-2xl"></ion-icon>
-      </button>
-      }
-    </div>
-    } @else {
-    <div
-      (click)="openAddFavorite()"
-      class="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-border bg-bg-secondary/30 py-6"
-    >
-      <div class="text-center text-muted">
-        <ion-icon name="add" class="mb-1 text-2xl"></ion-icon>
-        <p class="m-0 text-xs font-semibold">Add your favourite films</p>
-      </div>
-    </div>
-    }
-  </div>
-
-  <!-- Library & Custom Lists (Issue 5: Shared List Cards) -->
+  <!-- Library -->
   <div class="pt-3 pb-2">
     <div class="mb-2 flex items-center justify-between px-4">
-      <p class="section-title">Library & Lists</p>
-      <button class="profile-text-btn" (click)="createList()">
-        + New List
-      </button>
+      <p class="section-title">Library</p>
     </div>
 
     <div
@@ -239,7 +41,7 @@
       <app-list-card
         title="Liked Titles"
         [count]="stats.likedCount"
-        subtitle="Favorites & gems"
+        subtitle="Your favourites"
         [posters]="likedPosters"
         [routerLink]="['/profile/liked']"
       ></app-list-card>
@@ -255,10 +57,10 @@
 
       <!-- Ratings Card -->
       <app-list-card
-        title="Rated Titles"
-        [count]="ratedEntriesCount"
-        subtitle="Scored entries"
-        [posters]="ratedPosters"
+        title="Graded"
+        [count]="gradedCount"
+        subtitle="Like · Meh · Dislike"
+        [posters]="gradedPosters"
         [routerLink]="['/profile/ratings']"
       ></app-list-card>
 
@@ -270,20 +72,6 @@
         [posters]="reviewsPosters"
         [routerLink]="['/profile/reviews']"
       ></app-list-card>
-
-      <!-- Custom Lists -->
-      @for (list of allLists; track list.id) {
-      <app-list-card
-        [title]="list.name"
-        [count]="list.items?.length || 0"
-        [subtitle]="list.description || 'Custom List'"
-        [posters]="getListPosters(list)"
-        [showBookmark]="true"
-        [isBookmarked]="isListBookmarked(list.id)"
-        [routerLink]="['/list', list.id]"
-        (bookmarkClick)="toggleListBookmark(list)"
-      ></app-list-card>
-      }
     </div>
   </div>
 
@@ -325,10 +113,10 @@
         </button>
         <button
           class="tab-chip"
-          [class.tab-chip--active]="statsTab === 'ratings'"
-          (click)="statsTab = 'ratings'"
+          [class.tab-chip--active]="statsTab === 'grades'"
+          (click)="statsTab = 'grades'"
         >
-          Ratings
+          Grades
         </button>
         <button
           class="tab-chip"
@@ -353,6 +141,65 @@
         </button>
       </div>
     </div>
+
+    <!-- Summary Metric Strip (5 Compact Tiles) -->
+  <div class="pb-3">
+    <div class="grid grid-cols-5 gap-1.5">
+      <div class="metric-tile">
+        <span class="metric-val">{{ stats.totalWatched }}</span>
+        <span class="metric-lbl">Films</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-val">{{ stats.totalHoursEstimated }}h</span>
+        <span class="metric-lbl">Hours</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-val text-primary">{{ stats.likedPercent !== null ? stats.likedPercent + '%' : '—' }}</span>
+        <span class="metric-lbl">Liked</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-val">{{ stats.rewatches }}</span>
+        <span class="metric-lbl">Rewatches</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-val">{{ currentYearWatchedCount }}</span>
+        <span class="metric-lbl">This Year</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Metadata Enrichment Coverage Notice -->
+  @if (stats.coverageNotice) {
+  <div class="pb-3">
+    <div class="coverage-banner">
+      <div class="flex items-start gap-2.5">
+        <ion-icon name="information-circle-outline" class="text-primary text-xl shrink-0 mt-0.5"></ion-icon>
+        <div class="flex-1 min-w-0">
+          <p class="m-0 text-xs font-bold text-main">{{ stats.coverageNotice }}</p>
+          <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-step-100">
+            <div class="h-full bg-primary transition-all duration-300" [style.width.%]="stats.coveragePercentage"></div>
+          </div>
+          <p class="m-0 mt-1 text-[0.68rem] text-muted">
+            {{ stats.coveragePercentage }}% enriched · Analytics update automatically
+          </p>
+        </div>
+        <button
+          class="refresh-btn shrink-0"
+          (click)="refreshStatsData()"
+          [disabled]="(backfillProgress$ | async)?.isRunning"
+        >
+          <ion-icon
+            name="refresh-outline"
+            [class.animate-spin]="(backfillProgress$ | async)?.isRunning"
+          ></ion-icon>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
 
     <!-- TAB 1: OVERVIEW -->
     @if (statsTab === 'overview') {
@@ -379,8 +226,8 @@
             <span class="metric-lbl">Total Watched</span>
           </div>
           <div class="metric-tile">
-            <span class="metric-val">{{ ratedEntriesCount }}</span>
-            <span class="metric-lbl">Rated ({{ stats.averageRating ? stats.averageRating.toFixed(2) : '—' }}★)</span>
+            <span class="metric-val">{{ gradedCount }}</span>
+            <span class="metric-lbl">Graded ({{ stats.likedPercent !== null ? stats.likedPercent + '% liked' : '—' }})</span>
           </div>
           <div class="metric-tile">
             <span class="metric-val">{{ stats.rewatchPercentage }}%</span>
@@ -442,14 +289,12 @@
     </div>
     }
 
-    <!-- TAB 2: RATINGS -->
-    @if (statsTab === 'ratings') {
+    <!-- TAB 2: GRADES -->
+    @if (statsTab === 'grades') {
     <div class="flex flex-col gap-3">
       <!-- Ratings Histogram Component -->
       <app-ratings-histogram
-        [ratingsDistribution]="stats.ratingsDistribution"
-        [averageRating]="stats.averageRating"
-        [totalRated]="ratedEntriesCount"
+        [gradeCounts]="stats.gradeCounts"
         [selectedYear]="selectedStatsYear"
       ></app-ratings-histogram>
 

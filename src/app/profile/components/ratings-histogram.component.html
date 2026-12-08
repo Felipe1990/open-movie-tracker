@@ -1,50 +1,37 @@
-<div class="ratings-histogram-card" role="region" aria-label="Star ratings distribution histogram">
+<div class="ratings-histogram-card" role="region" aria-label="Grade breakdown">
   <div class="histogram-header">
     <div>
-      <h3 class="histogram-title">Star Ratings</h3>
-      <span class="histogram-subtitle">{{ computedTotalRated }} rated titles{{ selectedYear && selectedYear !== 'all' ? (' in ' + selectedYear) : '' }}</span>
+      <h3 class="histogram-title">Grades</h3>
+      <span class="histogram-subtitle">{{ total }} graded titles{{ selectedYear && selectedYear !== 'all' ? (' in ' + selectedYear) : '' }}</span>
     </div>
+    @if (peakLabel) {
     <div class="histogram-summary-chips">
-      @if (peakRatingLabel) {
-      <span class="histogram-chip histogram-chip--peak" title="Most frequent star rating">
-        Peak: {{ peakRatingLabel }}
-      </span>
-      }
-      <span class="histogram-chip histogram-chip--avg" title="Overall average rating: {{ formattedAverage }}">
-        Avg: {{ compactAverage }}★
+      <span class="histogram-chip histogram-chip--peak" title="Most frequent grade">
+        Most: {{ peakLabel }}
       </span>
     </div>
+    }
   </div>
 
-  <div class="chart-container">
-    <div class="bars-area">
-      @for (row of rows; track row.label) {
-      <div
-        class="bar-column"
-        [class.bar-column--peak]="row.isPeak"
-        [attr.aria-label]="row.label + ' stars: ' + row.count + ' titles'"
-        tabindex="0"
-      >
-        <span class="bar-count" [class.bar-count--visible]="row.count > 0">
-          {{ row.count > 0 ? row.count : '' }}
-        </span>
-        <div class="bar-track">
-          <div
-            class="bar-fill"
-            [class.bar-fill--peak]="row.isPeak"
-            [style.height.%]="row.heightPercent"
-          ></div>
-        </div>
-      </div>
-      }
-    </div>
-
-    <div class="labels-row">
-      @for (row of rows; track row.label) {
-      <span class="axis-label" [class.axis-label--peak]="row.isPeak">
+  <div class="grade-rows">
+    @for (row of rows; track row.grade) {
+    <div
+      class="grade-row"
+      [attr.aria-label]="row.label + ': ' + row.count + ' titles, ' + row.percent + ' percent'"
+      tabindex="0"
+    >
+      <span class="grade-label grade-label--{{ row.grade }}">
+        <ion-icon [name]="row.icon"></ion-icon>
         {{ row.label }}
       </span>
-      }
+      <div class="grade-track">
+        <div
+          class="grade-fill grade-fill--{{ row.grade }}"
+          [style.width.%]="row.widthPercent"
+        ></div>
+      </div>
+      <span class="grade-value">{{ row.count }} <span class="grade-pct">· {{ row.percent }}%</span></span>
     </div>
+    }
   </div>
 </div>

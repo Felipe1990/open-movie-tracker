@@ -1,471 +1,61 @@
 <ion-header>
   <ion-toolbar>
-    @if (viewMode === 'browse' || viewMode === 'list') {
-    <ion-buttons slot="start">
-      <ion-button
-        (click)="viewMode === 'list' ? exitList() : (viewMode = 'explore')"
-      >
-        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    }
-    <ion-title
-      >{{ viewMode === 'explore' ? 'Explore' : viewMode === 'list' ? listTitle :
-      'Browse' }}</ion-title
-    >
-    @if (viewMode === 'explore') {
-    <ion-buttons slot="end">
-      <ion-button (click)="enterBrowse()">
-        <ion-icon slot="icon-only" name="options-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    }
+    <ion-title>Discover</ion-title>
   </ion-toolbar>
-
-  @if (viewMode === 'browse') {
-  <ion-toolbar>
-    <ion-segment
-      [value]="activeTab"
-      (ionChange)="switchBrowseTab($any($event.detail.value))"
-    >
-      <ion-segment-button value="movies">Movies</ion-segment-button>
-      <ion-segment-button value="tv">TV Shows</ion-segment-button>
-    </ion-segment>
-  </ion-toolbar>
-  }
 </ion-header>
 
-<ion-content class="discover-content">
-  <!-- ════════ EXPLORE MODE ════════ -->
-  @if (viewMode === 'explore') {
-  <!-- Trending section -->
-  <div class="pb-2">
-    <div class="flex items-center justify-between px-4 pb-2.5 pt-5">
-      <h2
-        class="m-0 text-[1.05rem] font-extrabold"
-        style="color: var(--ion-text-color)"
-      >
-        Trending
-      </h2>
-      <div class="flex gap-1">
-        <button
-          class="cursor-pointer rounded-[20px] border-[1.5px] px-3 py-1 text-[0.76rem] font-semibold transition-colors"
-          [style.background]="trendWindow === 'day' ? 'var(--ion-color-primary)' : 'transparent'"
-          [style.border-color]="trendWindow === 'day' ? 'var(--ion-color-primary)' : 'var(--ion-color-step-250)'"
-          [style.color]="trendWindow === 'day' ? 'var(--ion-color-primary-contrast)' : 'var(--ion-color-medium)'"
-          (click)="setTrendWindow('day')"
-        >
-          Today
-        </button>
-        <button
-          class="cursor-pointer rounded-[20px] border-[1.5px] px-3 py-1 text-[0.76rem] font-semibold transition-colors"
-          [style.background]="trendWindow === 'week' ? 'var(--ion-color-primary)' : 'transparent'"
-          [style.border-color]="trendWindow === 'week' ? 'var(--ion-color-primary)' : 'var(--ion-color-step-250)'"
-          [style.color]="trendWindow === 'week' ? 'var(--ion-color-primary-contrast)' : 'var(--ion-color-medium)'"
-          (click)="setTrendWindow('week')"
-        >
-          This Week
-        </button>
-      </div>
+<ion-content>
+  <div class="max-w-4xl mx-auto p-4">
+    <div class="text-center mb-4">
+      <p class="text-sm mb-3 muted">
+        Spin to get 5 movies, each from a different genre.
+      </p>
+      <ion-button class="spin-btn" size="large" shape="round" [disabled]="isSpinning" (click)="spin()">
+        <ion-icon slot="start" name="dice-outline"></ion-icon>
+        {{ isSpinning ? 'Spinning...' : hasSpun || error ? 'Spin again' : 'Spin' }}
+      </ion-button>
     </div>
-    <app-media-carousel
-      title="Movies"
-      [items]="trendingMovies"
-      mediaType="movie"
-      [isLoading]="isLoadingExplore"
-    ></app-media-carousel>
-    <app-media-carousel
-      title="TV Shows"
-      [items]="trendingTv"
-      mediaType="tv"
-      [isLoading]="isLoadingExplore"
-    ></app-media-carousel>
-  </div>
-  <!-- Browse by Genre -->
-  <div class="pb-2">
-    <div class="flex items-center justify-between px-4 pb-2.5 pt-5">
-      <h2
-        class="m-0 text-[1.05rem] font-extrabold"
-        style="color: var(--ion-text-color)"
-      >
-        Browse by Genre
-      </h2>
-      <button
-        class="cursor-pointer border-0 bg-transparent p-0 text-[0.78rem] font-semibold"
-        style="color: var(--ion-color-primary)"
-        (click)="enterBrowse()"
-      >
-        Browse All →
-      </button>
-    </div>
-    @if (movieGenres.length) {
-    <div class="grid grid-cols-2 gap-2.5 px-4 pb-3">
-      @for (genre of popularGenres; track genre) {
-      <div
-        class="flex h-[90px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl transition active:scale-[0.96] active:opacity-85"
-        [style.background]="getGenreColor(genre.id)"
-        (click)="browseGenre(genre.id, 'movies')"
-      >
-        <ion-icon
-          [name]="getGenreIcon(genre.id)"
-          class="text-[1.8rem] text-white/90"
-        ></ion-icon>
-        <span
-          class="text-center text-[0.82rem] font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)]"
-          >{{ genre.name }}</span
-        >
-      </div>
-      }
-    </div>
-    @if (otherGenres.length) {
-    <div class="px-4 pb-4">
-      <p class="genre-subtitle">More genres</p>
-      <div class="genre-rail">
-        @for (genre of otherGenres; track genre) {
-        <button class="genre-pill" (click)="browseGenre(genre.id, 'movies')">
-          <span
-            class="genre-dot"
-            [style.background]="getGenreColor(genre.id)"
-          ></span>
-          <span class="genre-pill-label">{{ genre.name }}</span>
-        </button>
-        }
-      </div>
-    </div>
-    } } @if (!movieGenres.length) {
-    <div class="grid grid-cols-2 gap-2.5 px-4 pb-3">
-      @for (s of [0,1,2,3,4,5]; track s) {
-      <div
-        class="h-[90px] overflow-hidden rounded-xl"
-        style="background: var(--ion-color-step-50)"
-      >
-        <ion-skeleton-text
-          animated
-          class="h-full w-full rounded-xl"
-        ></ion-skeleton-text>
-      </div>
-      }
-    </div>
-    <div class="px-4 pb-4">
-      <div class="genre-rail">
-        @for (s of [0,1,2,3,4,5,6,7]; track s) {
-        <div class="genre-pill-skeleton">
-          <ion-skeleton-text
-            animated
-            class="h-6 w-20 rounded-full"
-          ></ion-skeleton-text>
-        </div>
-        }
-      </div>
-    </div>
+
+    @if (error) {
+      <p class="text-center py-4 muted">
+        Couldn't reach TMDB. Check your connection and try again.
+      </p>
     }
-  </div>
 
-  <!-- Recently Viewed Lists -->
-  @if (recentlyViewedLists.length) {
-  <div class="pb-2">
-    <div class="flex items-center justify-between px-4 pb-2.5 pt-5">
-      <h2
-        class="m-0 text-[1.05rem] font-extrabold"
-        style="color: var(--ion-text-color)"
-      >
-        Recently Viewed Lists
-      </h2>
-    </div>
-    <div
-      class="flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scroll-padding-left:16px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      @for (list of recentlyViewedLists; track list.id) {
-      <div class="list-card shrink-0 snap-start" (click)="openList(list)">
-        <div class="list-card-cover">
-          <div class="cover-grid">
-            @for (url of getListCoverPosters(list); track $index) {
-            <div class="cover-cell">
-              <img [src]="url" loading="lazy" />
-            </div>
+    <div class="flex flex-col gap-3">
+      @for (slot of slots; track $index) {
+        <div class="reel" [class.reel-spinning]="slot.spinning">
+          <div class="reel-label">{{ slot.label }}</div>
+          @if (slot.revealed) {
+            @if (slot.movie; as movie) {
+              <div class="movie-card" (click)="open(movie)" (keydown.enter)="open(movie)" tabindex="0" role="button">
+                <img [src]="poster(movie)" [alt]="movie.title" class="poster" loading="lazy" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-semibold text-base m-0 truncate">{{ movie.title }}</h3>
+                    <button
+                      type="button"
+                      class="bookmark"
+                      [attr.aria-label]="isOnWatchlist(movie) ? 'Remove from watchlist' : 'Add to watchlist'"
+                      (click)="toggleWatchlist($event, movie)"
+                    >
+                      <ion-icon [name]="isOnWatchlist(movie) ? 'bookmark' : 'bookmark-outline'"></ion-icon>
+                    </button>
+                  </div>
+                  <div class="text-sm muted">
+                    {{ year(movie) }}@if (year(movie)) { · }★ {{ movie.vote_average | number: '1.1-1' }}
+                  </div>
+                  <p class="overview muted text-sm mt-1 mb-0">{{ movie.overview }}</p>
+                </div>
+              </div>
+            } @else {
+              <div class="empty">No movie found</div>
             }
-            @for (p of getPlaceholderSlots(list); track $index) {
-            <div class="cover-cell cover-cell--placeholder">
-              <ion-icon name="film-outline"></ion-icon>
-            </div>
-            }
-          </div>
-          <button class="list-card-bookmark" (click)="toggleListBookmark(list, $event)">
-            <ion-icon [name]="isListBookmarked(list.id) ? 'bookmark' : 'bookmark-outline'"></ion-icon>
-          </button>
-        </div>
-        <div class="list-card-body">
-          <span class="list-card-name">{{ list.name }}</span>
-          <span class="list-card-count">{{ list.item_count || 0 }} films</span>
-        </div>
-      </div>
-      }
-    </div>
-  </div>
-  }
-
-  <!-- Critically Acclaimed -->
-  <app-media-carousel
-    title="Critically Acclaimed"
-    [items]="topRatedMovies"
-    mediaType="movie"
-    [isLoading]="isLoadingExplore"
-  ></app-media-carousel>
-  <!-- Now In Theaters -->
-  <app-media-carousel
-    title="Now in Theaters"
-    [items]="nowPlaying"
-    mediaType="movie"
-    [isLoading]="isLoadingExplore"
-  ></app-media-carousel>
-  <!-- Coming Soon -->
-  <app-media-carousel
-    title="Coming Soon"
-    [items]="upcoming"
-    mediaType="movie"
-    [isLoading]="isLoadingExplore"
-  ></app-media-carousel>
-  <!-- Popular TV -->
-  <app-media-carousel
-    title="Popular TV Shows"
-    [items]="popularTv"
-    mediaType="tv"
-    [isLoading]="isLoadingExplore"
-  ></app-media-carousel>
-  <!-- Top Rated TV -->
-  <app-media-carousel
-    title="Top Rated TV"
-    [items]="topRatedTv"
-    mediaType="tv"
-    [isLoading]="isLoadingExplore"
-  ></app-media-carousel>
-  <!-- On TV Tonight -->
-  <app-media-carousel
-    title="On TV Tonight"
-    [items]="airingToday"
-    mediaType="tv"
-    [isLoading]="isLoadingExplore"
-  ></app-media-carousel>
-  }
-
-  <!-- ════════ BROWSE MODE ════════ -->
-  @if (viewMode === 'browse') { @if (showBrowseFilters) {
-  <div class="filters-overlay" (click)="closeBrowseFilters()">
-    <div class="filters-sheet" (click)="$event.stopPropagation()">
-      <div class="filters-header">
-        <div>
-          <p class="filters-kicker">Browse Filters</p>
-          <p class="filters-sub">Find the right vibe faster.</p>
-        </div>
-        <div class="filters-actions">
-          @if (hasActiveFilters) {
-          <button class="filters-reset" (click)="resetBrowseFilters()">
-            Reset
-          </button>
+          } @else {
+            <div class="empty placeholder">{{ slot.spinning ? '' : 'Tap Spin' }}</div>
           }
         </div>
-      </div>
-
-      <div class="filters-grid">
-        <!-- Sort -->
-        <div class="filter-section">
-          <div class="filter-title-row">
-            <p class="filter-title">Sort</p>
-          </div>
-          <div class="filter-chip-row">
-            @for (opt of sortOptions; track opt) {
-            <ion-chip
-              class="filter-chip"
-              [class.active-chip]="sortBy === opt.value"
-              [outline]="sortBy !== opt.value"
-              (click)="setSortBy(opt.value)"
-              >{{ opt.label }}</ion-chip
-            >
-            }
-          </div>
-        </div>
-
-        <!-- Genre filter -->
-        <div class="filter-section">
-          <div class="filter-title-row">
-            <p class="filter-title">Genre</p>
-            @if (selectedGenre !== null) {
-            <button class="filter-clear" (click)="selectGenre(null)">
-              Clear
-            </button>
-            }
-          </div>
-          <div class="filter-chip-row">
-            <ion-chip
-              class="filter-chip"
-              [class.active-chip]="selectedGenre === null"
-              [outline]="selectedGenre !== null"
-              (click)="selectGenre(null)"
-              >All</ion-chip
-            >
-            @for (g of activeGenres; track g) {
-            <ion-chip
-              class="filter-chip"
-              [class.active-chip]="selectedGenre === g.id"
-              [outline]="selectedGenre !== g.id"
-              (click)="selectGenre(g.id)"
-              >{{ g.name }}</ion-chip
-            >
-            }
-          </div>
-        </div>
-
-        <!-- Year filter -->
-        <div class="filter-section">
-          <div class="filter-title-row">
-            <p class="filter-title">Year</p>
-            @if (selectedYear) {
-            <button class="filter-clear" (click)="setYear(null)">Any</button>
-            }
-          </div>
-          <ion-select
-            class="filter-select"
-            placeholder="Any year"
-            interface="action-sheet"
-            [value]="selectedYear"
-            (ionChange)="setYear($event.detail.value)"
-          >
-            <ion-select-option [value]="null">Any year</ion-select-option>
-            @for (y of years; track y) {
-            <ion-select-option [value]="y">{{ y }}</ion-select-option>
-            }
-          </ion-select>
-        </div>
-      </div>
-    </div>
-  </div>
-  }
-
-  <ion-fab
-    slot="fixed"
-    vertical="bottom"
-    horizontal="end"
-    class="browse-fab"
-    [class.fab-open]="showBrowseFilters"
-  >
-    <ion-fab-button
-      (click)="showBrowseFilters ? closeBrowseFilters() : openBrowseFilters()"
-    >
-      <ion-icon
-        [name]="showBrowseFilters ? 'close' : 'options-outline'"
-      ></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
-
-  @if (hasActiveFilters) {
-  <div class="active-filters-wrap px-4 pt-3">
-    <div class="active-filters-row">
-      @for (chip of selectedFilterChips; track chip.key) {
-      <button class="active-filter-chip" (click)="clearFilterChip(chip.key)">
-        <span>{{ chip.label }}</span>
-        <ion-icon name="close" aria-hidden="true"></ion-icon>
-      </button>
       }
-      <button class="active-filter-clear-all" (click)="resetBrowseFilters()">
-        Clear All
-      </button>
     </div>
   </div>
-  }
-
-  <!-- Loading skeleton -->
-  @if (isLoadingBrowse && currentPage === 1) {
-  <div class="browse-grid grid grid-cols-3 gap-3 px-4 py-3">
-    @for (s of [0,1,2,3,4,5,6,7,8,9,10,11]; track s) {
-    <app-skeleton-card></app-skeleton-card>
-    }
-  </div>
-  }
-  <!-- Results -->
-  @if (browseResults.length) {
-  <div class="browse-grid grid grid-cols-3 gap-3 px-4 py-3">
-    @for (item of browseResults; track item) {
-    <app-poster-card
-      [item]="item"
-      [mediaType]="activeTab === 'movies' ? 'movie' : 'tv'"
-    >
-    </app-poster-card>
-    }
-  </div>
-  }
-  <!-- Load more -->
-  @if (hasMore) {
-  <div class="px-4 pb-5 pt-1">
-    <ion-button
-      fill="outline"
-      expand="block"
-      [disabled]="isLoadingBrowse"
-      (click)="loadMore()"
-    >
-      @if (isLoadingBrowse) {
-      <ion-spinner name="crescent" slot="start"></ion-spinner>
-      } {{ isLoadingBrowse ? 'Loading...' : 'Load More' }}
-    </ion-button>
-  </div>
-  }
-  <!-- Empty state -->
-  @if (!isLoadingBrowse && !browseResults.length && currentPage === 1) {
-  <div class="ion-padding ion-text-center">
-    <ion-icon
-      name="film-outline"
-      class="text-5xl"
-      style="color: var(--ion-color-medium)"
-    ></ion-icon>
-    <p>No results found.</p>
-  </div>
-  } }
-
-  <!-- ════════ LIST MODE (See All) ════════ -->
-  @if (viewMode === 'list') {
-  <!-- Loading skeleton -->
-  @if (isLoadingBrowse && currentPage === 1) {
-  <div class="browse-grid grid grid-cols-3 gap-3 px-4 py-3">
-    @for (s of [0,1,2,3,4,5,6,7,8,9,10,11]; track s) {
-    <app-skeleton-card></app-skeleton-card>
-    }
-  </div>
-  }
-  <!-- Results -->
-  @if (browseResults.length) {
-  <div class="browse-grid grid grid-cols-3 gap-3 px-4 py-3">
-    @for (item of browseResults; track item) {
-    <app-poster-card
-      [item]="item"
-      [mediaType]="activeTab === 'movies' ? 'movie' : 'tv'"
-    >
-    </app-poster-card>
-    }
-  </div>
-  }
-  <!-- Load more -->
-  @if (hasMore) {
-  <div class="px-4 pb-5 pt-1">
-    <ion-button
-      fill="outline"
-      expand="block"
-      [disabled]="isLoadingBrowse"
-      (click)="loadMore()"
-    >
-      @if (isLoadingBrowse) {
-      <ion-spinner name="crescent" slot="start"></ion-spinner>
-      } {{ isLoadingBrowse ? 'Loading...' : 'Load More' }}
-    </ion-button>
-  </div>
-  }
-  <!-- Empty state -->
-  @if (!isLoadingBrowse && !browseResults.length && currentPage === 1) {
-  <div class="ion-padding ion-text-center">
-    <ion-icon
-      name="film-outline"
-      class="text-5xl"
-      style="color: var(--ion-color-medium)"
-    ></ion-icon>
-    <p>No results found.</p>
-  </div>
-  } }
 </ion-content>

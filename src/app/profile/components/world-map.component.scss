@@ -21,7 +21,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
 }
 
 .coverage-chip {
@@ -30,12 +30,12 @@
   font-size: 0.6rem;
   font-weight: 700;
   background: rgba(var(--ion-color-step-150-rgb, 44, 48, 53), 0.6);
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
 }
 
 .map-subtitle {
   font-size: 0.68rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   font-weight: 600;
 }
 
@@ -71,13 +71,13 @@
 .country-name {
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
   line-height: 1.1;
 }
 
 .country-stat {
   font-size: 0.62rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
 }
 
 .map-viewport {
@@ -130,7 +130,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 0.65rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
 }
 
 .legend-scale {
@@ -171,7 +171,7 @@
   border-radius: 6px;
   border: 1px solid var(--app-border, rgba(52, 58, 64, 0.6));
   background: rgba(var(--app-bg-secondary-rgb, 33, 37, 41), 0.5);
-  color: var(--ion-text-color, #ced4da);
+  color: var(--app-text);
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -200,7 +200,7 @@
 
 .chip-count {
   font-size: 0.62rem;
-  color: var(--ion-color-medium, #bcc6cc);
+  color: var(--app-muted);
   background: rgba(0, 0, 0, 0.3);
   padding: 1px 4px;
   border-radius: 4px;

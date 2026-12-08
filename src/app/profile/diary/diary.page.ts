@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController } from '@ionic/angular';
 import { CalendarDate } from 'src/app/services/calendar-date';
+import { GRADE_ICON, GRADE_LABEL, Grade, gradeOf, gradeToEntryFields } from 'src/app/services/grade';
 import {
   UserDataService,
   WatchedEntry,
@@ -14,6 +15,17 @@ import {
   standalone: false,
 })
 export class DiaryPage {
+  readonly GRADE_LABEL = GRADE_LABEL;
+  readonly gradeOf = gradeOf;
+
+  gradeIcon(grade: Grade): string {
+    return GRADE_ICON[grade].replace('-outline', '');
+  }
+
+  gradeColor(grade: Grade): string {
+    return grade === 'like' ? 'primary' : grade === 'dislike' ? 'danger' : 'medium';
+  }
+
   constructor(
     private userData: UserDataService,
     private actionSheetCtrl: ActionSheetController,
@@ -78,10 +90,15 @@ export class DiaryPage {
           handler: () => this.goToDetail(entry),
         },
         {
-          text: entry.liked ? 'Remove like' : 'Mark as liked',
-          icon: entry.liked ? 'heart-dislike-outline' : 'heart-outline',
+          text: gradeOf(entry) === 'like' ? 'Remove Like' : 'Mark as Like',
+          icon: gradeOf(entry) === 'like' ? 'thumbs-down-outline' : GRADE_ICON.like,
           handler: () => {
-            this.userData.logEntry({ ...entry, liked: !entry.liked });
+            this.userData.logEntry({
+              ...entry,
+              ...gradeToEntryFields(
+                gradeOf(entry) === 'like' ? null : 'like',
+              ),
+            });
           },
         },
         {

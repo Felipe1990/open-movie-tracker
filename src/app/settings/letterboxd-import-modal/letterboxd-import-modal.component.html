@@ -62,10 +62,6 @@
             <ion-icon [name]="detected.watchlist ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
             <span>Watchlist ({{ detected.watchlist ? 'Found' : 'None' }})</span>
           </div>
-          <div class="flex items-center gap-1.5" [class.text-success]="detected.listsCount > 0" [class.text-medium]="detected.listsCount === 0">
-            <ion-icon [name]="detected.listsCount > 0 ? 'checkmark-circle' : 'close-circle-outline'"></ion-icon>
-            <span>Custom Lists ({{ detected.listsCount }})</span>
-          </div>
         </div>
       </div>
 
@@ -97,16 +93,6 @@
               </div>
               <ion-toggle [(ngModel)]="options.useLetterboxdWatchedDateAsApproximate"></ion-toggle>
             </div>
-          </div>
-        }
-
-        @if (detected.listsCount > 0) {
-          <div class="flex items-center justify-between border-t border-step-100 pt-3">
-            <div>
-              <p class="m-0 text-sm font-semibold">Import Custom Lists</p>
-              <p class="m-0 text-xs text-medium">Create local lists from export</p>
-            </div>
-            <ion-toggle [(ngModel)]="options.importCustomLists"></ion-toggle>
           </div>
         }
 
@@ -239,10 +225,6 @@
             <p class="m-0 mt-0.5 text-[0.7rem] text-medium uppercase">Watchlist Items</p>
           </div>
           <div class="rounded-lg bg-black/20 p-2.5 border border-step-100">
-            <p class="m-0 text-xl font-extrabold text-white">{{ plan.stats.listsCount }}</p>
-            <p class="m-0 mt-0.5 text-[0.7rem] text-medium uppercase">Custom Lists</p>
-          </div>
-          <div class="rounded-lg bg-black/20 p-2.5 border border-step-100">
             <p class="m-0 text-xl font-extrabold text-warning">{{ plan.stats.unmatchedCount }}</p>
             <p class="m-0 mt-0.5 text-[0.7rem] text-medium uppercase">Unmatched</p>
           </div>
@@ -291,7 +273,7 @@
       <div>
         <h3 class="m-0 text-xl font-bold">Import Completed!</h3>
         <p class="m-0 mt-1 text-xs text-medium">
-          Successfully imported {{ commitStats?.importedCount }} watched films, {{ commitStats?.watchlistCount }} watchlist items, and {{ commitStats?.listsCount }} custom lists.
+          Successfully imported {{ commitStats?.importedCount }} watched films and {{ commitStats?.watchlistCount }} watchlist items.
         </p>
       </div>
 

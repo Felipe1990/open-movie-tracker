@@ -42,6 +42,7 @@
       <button
         type="button"
         class="flex min-w-0 flex-1 items-center gap-3 rounded-lg border-0 bg-transparent p-0 text-left"
+        style="color: var(--ion-text-color)"
         (click)="goToDetail(entry)"
       >
         <img
@@ -61,16 +62,12 @@
             class="mt-1 flex items-center gap-1.5 text-[0.65rem]"
             style="color: var(--ion-color-medium)"
           >
-            @if (entry.rating !== null) {
-            <span
-              class="rounded px-1.5 py-0.5 text-[0.65rem] font-bold text-white"
-              style="background: var(--ion-color-primary)"
-            >
-              ★{{ entry.rating }}
-            </span>
-            } @if (entry.liked) {
-            <span class="text-red-400">♥ Liked</span>
-            }
+@if (gradeOf(entry); as grade) {
+<span class="inline-flex items-center gap-1 font-bold"
+  ><ion-icon [name]="gradeIcon(grade)" [color]="gradeColor(grade)"></ion-icon
+  >{{ GRADE_LABEL[grade] }}</span
+>
+}
           </div>
         </div>
       </button>

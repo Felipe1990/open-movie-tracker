@@ -41,8 +41,8 @@
         <ion-segment-button value="newest"
           ><ion-label>Newest</ion-label></ion-segment-button
         >
-        <ion-segment-button value="rating"
-          ><ion-label>Top Rated</ion-label></ion-segment-button
+        <ion-segment-button value="grade"
+          ><ion-label>By Grade</ion-label></ion-segment-button
         >
       </ion-segment>
     </div>
@@ -87,15 +87,13 @@
           class="mt-1 flex items-center gap-1 text-[0.62rem]"
           style="color: var(--ion-color-medium)"
         >
-          @if (item.rating !== null) {
-          <span
-            class="rounded px-1.5 py-0.5 font-bold text-white"
-            style="background: var(--ion-color-primary)"
-            >★{{ item.rating }}</span
-          >
-          } @if (item.liked) {
-          <span class="text-red-400">♥</span>
-          } @if (item.rewatch) {
+@if (gradeOf(item); as grade) {
+<span class="inline-flex items-center gap-1 font-bold"
+  ><ion-icon [name]="gradeIcon(grade)" [color]="gradeColor(grade)"></ion-icon
+  >{{ GRADE_LABEL[grade] }}</span
+>
+}
+          @if (item.rewatch) {
           <span>↺</span>
           }
         </div>

@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+.grade-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.grade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--app-muted);
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+  ion-icon {
+    font-size: 28px;
+    color: var(--app-muted);
+  }
+
+  &.is-selected {
+    color: #fff;
+
+    ion-icon {
+      color: #fff;
+    }
+
+    &[data-grade='like'] {
+      background: var(--ion-color-primary);
+      border-color: var(--ion-color-primary);
+      color: var(--ion-color-primary-contrast);
+
+      ion-icon {
+        color: var(--ion-color-primary-contrast);
+      }
+    }
+
+    &[data-grade='meh'] {
+      background: var(--ion-color-medium);
+      border-color: var(--ion-color-medium);
+    }
+
+    &[data-grade='dislike'] {
+      background: var(--ion-color-danger);
+      border-color: var(--ion-color-danger);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ion-color-primary);
+    outline-offset: 2px;
+  }
+}

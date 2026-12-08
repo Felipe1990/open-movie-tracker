@@ -7,7 +7,7 @@ import { MetadataBackfillService } from 'src/app/services/metadata-backfill.serv
 import { TmdbService } from 'src/app/services/tmdb.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { UserDataService, WatchedEntry } from 'src/app/services/user-data.service';
-import { StarRatingComponent } from '../star-rating/star-rating.component';
+import { GradePickerComponent } from '../grade-picker/grade-picker.component';
 import { QuickLogMediaItem, QuickLogModalComponent } from './quick-log-modal.component';
 
 describe('QuickLogModalComponent', () => {
@@ -81,7 +81,7 @@ describe('QuickLogModalComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [IonicModule.forRoot(), FormsModule],
-      declarations: [QuickLogModalComponent, StarRatingComponent],
+      declarations: [QuickLogModalComponent, GradePickerComponent],
       providers: [
         { provide: ModalController, useValue: mockModalCtrl },
         { provide: TmdbService, useValue: mockTmdb },
@@ -172,15 +172,14 @@ describe('QuickLogModalComponent', () => {
   it('should open compact log step when an item is selected', () => {
     component.selectItem(sampleTv);
     expect(component.selectedItem).toBe(sampleTv);
-    expect(component.rating).toBeNull();
+    expect(component.grade).toBeNull();
     expect(component.watchedDate).toBe(CalendarDate.today());
     expect(component.dateUnknown).toBeFalse();
   });
 
-  it('should save full log with half-star rating, tags, and review', async () => {
+  it('should save full log with grade, tags, and review', async () => {
     component.selectItem(sampleMovie);
-    component.rating = 4.5;
-    component.liked = true;
+    component.grade = 'like';
     component.rewatch = true;
     component.review = 'Incredible movie.';
     component.tags = ['classic', 'fincher'];
@@ -192,7 +191,7 @@ describe('QuickLogModalComponent', () => {
         id: 550,
         media_type: 'movie',
         title: 'Fight Club',
-        rating: 4.5,
+        rating: 5,
         liked: true,
         rewatch: true,
         review: 'Incredible movie.',

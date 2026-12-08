@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ActionSheetController, ModalController } from '@ionic/angular';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Grade, GRADE_ICON, GRADE_LABEL, gradeOf } from '../services/grade';
+import { ModalController } from '@ionic/angular';
+import { forkJoin } from 'rxjs';
 import { ImageViewerComponent } from '../shared-module/image-viewer/image-viewer.component';
 import { TmdbService } from '../services/tmdb.service';
 import { LogSheetService } from '../shared-module/log-sheet/log-sheet.service';
@@ -31,15 +31,12 @@ export class TvPage implements OnInit {
   recommendations: any[] = [];
   reviews: any[] = [];
   isLoading = true;
-  featuredLists: any[] = [];
-  allListsCount = 0;
 
   constructor(
     private tmdb: TmdbService,
     private route: ActivatedRoute,
     private router: Router,
     private modalCtrl: ModalController,
-    private actionSheetCtrl: ActionSheetController,
     private logSheet: LogSheetService,
     private userData: UserDataService,
     private toast: ToastService,
@@ -55,7 +52,6 @@ export class TvPage implements OnInit {
       similar: this.tmdb.getTvSimilar(id),
       recommendations: this.tmdb.getTvRecommendations(id),
       reviews: this.tmdb.getTvReviews(id),
-      lists: this.tmdb.getTvLists(id).pipe(catchError(() => of({ results: [], total_results: 0 }))),
     }).subscribe({
       next: (data: any) => {
         this.show = data.show;
@@ -81,19 +77,6 @@ export class TvPage implements OnInit {
           (i: any) => ({ ...i, media_type: 'tv' }),
         );
         this.reviews = data.reviews?.results || [];
-        this.allListsCount = data.lists?.total_results || 0;
-        const top3 = (data.lists?.results || []).slice(0, 3);
-        if (top3.length) {
-          forkJoin(top3.map((l: any) => this.tmdb.getListDetail(l.id).pipe(catchError(() => of({ items: [], created_by: null }))))).subscribe(
-            (details: any) => {
-              this.featuredLists = top3.map((list: any, i: number) => ({
-                ...list,
-                creator_username: details[i]?.created_by?.username || '',
-                items: details[i]?.items || [],
-              }));
-            },
-          );
-        }
         this.isLoading = false;
       },
       error: () => {
@@ -301,22 +284,23 @@ export class TvPage implements OnInit {
     }
   }
 
-  get userRating(): number | null {
+  get userGrade(): Grade | null {
     if (!this.show) {
       return null;
     }
-    return this.userData.getWatchedEntry('tv', this.show.id)?.rating ?? null;
+    return gradeOf(this.userData.getWatchedEntry('tv', this.show.id));
+  }
+
+  get userGradeIcon(): string {
+    return this.userGrade ? GRADE_ICON[this.userGrade].replace('-outline', '') : '';
+  }
+
+  get userGradeLabel(): string {
+    return this.userGrade ? GRADE_LABEL[this.userGrade] : '';
   }
 
   isWatched(): boolean {
     return this.show ? this.userData.isWatched('tv', this.show.id) : false;
-  }
-
-  isLiked(): boolean {
-    if (!this.show) {
-      return false;
-    }
-    return this.userData.getWatchedEntry('tv', this.show.id)?.liked ?? false;
   }
 
   async openLogSheet() {
@@ -332,60 +316,21 @@ export class TvPage implements OnInit {
     });
   }
 
-  toggleLiked() {
-    if (!this.show) {
-      return;
-    }
-    const existing = this.userData.getWatchedEntry('tv', this.show.id);
-    this.userData.logEntry({
-      id: this.show.id,
-      media_type: 'tv',
-      title: this.show.name || '',
-      poster_path: this.show.poster_path || null,
-      watchedAt: existing ? existing.watchedAt : null,
-      dateUnknown: existing ? existing.dateUnknown : true,
-      approximateDate: existing?.approximateDate ?? false,
-      userEdited: true,
-      rewatch: existing?.rewatch ?? false,
-      rating: existing?.rating ?? null,
-      review: existing?.review ?? '',
-      tags: existing?.tags ?? [],
-      liked: !(existing?.liked ?? false),
-      first_air_date: this.show.first_air_date,
-    });
+  get onWatchlist(): boolean {
+    return !!this.show && this.userData.isOnWatchlist('tv', this.show.id);
   }
 
-  async openListActionSheet() {
+  toggleWatchlist() {
     if (!this.show) {
       return;
     }
-    const lists = this.userData.getLists();
-    const watchlistItem = this.buildWatchlistItem();
-    const buttons = [
-      {
-        text: 'Add to Watchlist',
-        icon: 'bookmark-outline',
-        handler: () => {
-          this.userData.addToWatchlist(watchlistItem);
-          this.toast.showToast('Added to watchlist.');
-        },
-      },
-      ...lists.map((list) => ({
-        text: list.name,
-        icon: 'list-outline',
-        handler: () => {
-          this.userData.addToList(list.id, watchlistItem);
-          this.toast.showToast(`Added to "${list.name}".`);
-        },
-      })),
-      { text: 'Cancel', role: 'cancel' },
-    ];
-
-    const sheet = await this.actionSheetCtrl.create({
-      header: 'Add to list',
-      buttons,
-    });
-    await sheet.present();
+    if (this.onWatchlist) {
+      this.userData.removeFromWatchlist('tv', this.show.id);
+      this.toast.showToast('Removed from watchlist.');
+    } else {
+      this.userData.addToWatchlist(this.buildWatchlistItem());
+      this.toast.showToast('Added to watchlist.');
+    }
   }
 
   isEpisodeWatched(seasonNum: number, epNum: number): boolean {
@@ -455,41 +400,6 @@ export class TvPage implements OnInit {
 
   get shouldFadePoster(): boolean {
     return this.userData.getSettings().fadeWatched && this.isWatched();
-  }
-
-  // ── Lists section ─────────────────────────────────────────────────────
-
-  toggleListBookmark(list: any) {
-    if (this.userData.isListBookmarked(list.id)) {
-      this.userData.unbookmarkList(list.id);
-    } else {
-      this.userData.bookmarkList(list);
-    }
-  }
-
-  isListBookmarked(listId: number): boolean {
-    return this.userData.isListBookmarked(listId);
-  }
-
-  formatCount(n: number): string {
-    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
-    return String(n);
-  }
-
-  getListCoverPosters(list: any): string[] {
-    if (list.poster_path) {
-      return [`https://image.tmdb.org/t/p/w185${list.poster_path}`];
-    }
-    return (list.items || [])
-      .filter((i: any) => i.poster_path)
-      .slice(0, 4)
-      .map((i: any) => `https://image.tmdb.org/t/p/w92${i.poster_path}`);
-  }
-
-  getPlaceholderSlots(list: any): number[] {
-    const count = 4 - this.getListCoverPosters(list).length;
-    return count > 0 ? Array(count).fill(0) : [];
   }
 
   private buildWatchlistItem(): Omit<WatchlistEntry, 'addedAt'> {

@@ -48,14 +48,10 @@
           {{ entry.media_type === 'tv' ? 'TV Show' : 'Movie' }} · {{
           watchedDate(entry) }}
         </p>
-        @if (entry.rating !== null) {
-        <span
-          class="mt-1 inline-block rounded px-1.5 py-0.5 text-[0.7rem] font-bold text-white"
-          style="background: var(--ion-color-primary)"
-        >
-          ★{{ entry.rating }}
+        <span class="mt-1 flex items-center gap-1 text-[0.7rem] font-bold">
+          <ion-icon [name]="gradeIcon('like')" color="primary"></ion-icon>
+          {{ GRADE_LABEL.like }}
         </span>
-        }
       </a>
       }
     </div>

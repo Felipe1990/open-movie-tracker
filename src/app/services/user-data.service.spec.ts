@@ -110,6 +110,46 @@ describe('UserDataService', () => {
     });
   });
 
+  describe('Grades in stats', () => {
+    const log = (id: number, rating: number | undefined, liked: boolean | undefined, watchedAt = '2024-03-01', extra: object = {}) =>
+      service.logEntry({ id, media_type: 'movie', title: `M${id}`, watchedAt, rating, liked, ...extra });
+
+    it('counts grades per title with gradeOf semantics and excludes ungraded', () => {
+      log(1, 5, false); // like by rating
+      log(2, 2, true); // hearted 2 stars -> like
+      log(3, 3, false); // meh
+      log(4, 1, false); // dislike
+      log(5, undefined, false); // ungraded
+      const stats = service.getStats();
+      expect(stats.gradeCounts).toEqual({ like: 2, meh: 1, dislike: 1 });
+      expect(stats.likedCount).toBe(2);
+      expect(stats.likedPercent).toBe(50);
+      expect(service.isLiked('movie', 1)).toBeTrue();
+      expect(service.isLiked('movie', 2)).toBeTrue();
+      expect(service.isLiked('movie', 3)).toBeFalse();
+      expect(service.isLiked('movie', 5)).toBeFalse();
+    });
+
+    it('uses the latest entry of a title and returns null percent when nothing is graded', () => {
+      log(7, 5, true, '2022-01-01');
+      log(7, 1, false, '2023-01-01', { isNewRewatchLog: true });
+      expect(service.isLiked('movie', 7)).toBeFalse();
+      expect(service.getStats().gradeCounts).toEqual({ like: 0, meh: 0, dislike: 1 });
+      localStorage.clear();
+      expect(service.getStats().likedPercent).toBeNull();
+    });
+
+    it('applies the year filter', () => {
+      log(1, 5, false, '2023-05-01');
+      log(2, 1, false, '2024-05-01');
+      log(3, 3, false, '2024-06-01');
+      const stats = service.getStats('2024');
+      expect(stats.gradeCounts).toEqual({ like: 0, meh: 1, dislike: 1 });
+      expect(stats.likedCount).toBe(0);
+      expect(stats.likedPercent).toBe(0);
+    });
+  });
+
   describe('Watchlist and Favorites', () => {
     it('should add and remove items from watchlist', () => {
       service.addToWatchlist({
