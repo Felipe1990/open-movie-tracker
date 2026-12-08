@@ -1,6 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { HapticFeedbackService } from '../services/haptic-feedback.service';
 import { NetworkService } from '../services/network.service';
 import { TmdbService } from '../services/tmdb.service';
 import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
@@ -25,7 +24,6 @@ export class HomePage implements OnInit, OnDestroy {
   constructor(
     private tmdb: TmdbService,
     private network: NetworkService,
-    private haptics: HapticFeedbackService,
     private userData: UserDataService,
   ) {}
 
@@ -87,7 +85,6 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   doRefresh(event: any) {
-    this.haptics.lightImpact();
     this.loadData(event);
   }
 }

@@ -12,20 +12,20 @@
   <div class="px-4 pb-2 pt-4">
     <p
       class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--ion-color-medium)"
+      style="color: var(--app-muted)"
     >
       Appearance
     </p>
 
     <div
-      class="settings-card settings-stack settings-stack--toggle mb-4 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
+      class="settings-card settings-stack settings-stack--toggle rounded-xl border px-3 py-3"
+      style="border-color: var(--app-border)"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold">Fade watched</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Dims poster art for titles you've logged
         </p>
@@ -37,210 +37,18 @@
         ></ion-toggle>
       </div>
     </div>
-
-    <div
-      class="settings-card settings-stack mb-4 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Accent color</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Choose your preferred app highlight color
-        </p>
-      </div>
-      <div class="settings-stack__action">
-        <ion-segment
-          [value]="settings.primaryColor"
-          (ionChange)="setPrimaryColor($any($event.detail.value))"
-        >
-          <ion-segment-button value="green">Green</ion-segment-button>
-          <ion-segment-button value="red">Red</ion-segment-button>
-        </ion-segment>
-      </div>
-    </div>
-
-    <div
-      class="settings-card settings-stack settings-stack--toggle mb-4 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Haptic feedback</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Subtle tactile feedback for tabs, quick-actions, and saves
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-toggle
-          [checked]="settings.hapticsEnabled !== false"
-          (ionChange)="setHapticsEnabled($event.detail.checked)"
-        ></ion-toggle>
-      </div>
-    </div>
   </div>
 
   <div
     class="mx-4 border-t"
-    style="border-color: var(--ion-color-step-100)"
-  ></div>
-
-  <!-- CONTENT -->
-  <div class="px-4 pb-2 pt-4">
-    <p
-      class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--ion-color-medium)"
-    >
-      Content
-    </p>
-
-    <div
-      class="settings-card settings-stack mb-4 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Default media tab</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Choose which tab opens first in media views
-        </p>
-      </div>
-      <div class="settings-stack__action">
-        <ion-segment
-          [value]="settings.defaultMediaTab"
-          (ionChange)="setDefaultMediaTab($any($event.detail.value))"
-        >
-          <ion-segment-button value="movies">Movies</ion-segment-button>
-          <ion-segment-button value="tv">TV Shows</ion-segment-button>
-        </ion-segment>
-      </div>
-    </div>
-
-    <div
-      class="settings-card settings-stack settings-stack--toggle mb-4 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Safe search</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Exclude adult content from search
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-toggle
-          [checked]="safeSearch"
-          (ionChange)="setSafeSearch($event.detail.checked)"
-        ></ion-toggle>
-      </div>
-    </div>
-
-    <div
-      class="settings-card settings-stack mb-4 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Blocked languages</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Hide titles by original language from lists and search results
-        </p>
-      </div>
-
-      @if (blockedLanguageItems.length) {
-      <div class="settings-language-chips mb-1.5">
-        @for (item of blockedLanguageItems; track item.code) {
-        <button
-          class="settings-language-chip"
-          (click)="removeLanguageBlock(item.code)"
-          type="button"
-          aria-label="Remove {{ item.label }} language block"
-        >
-          <span>{{ item.label }}</span>
-          <ion-icon name="close-outline"></ion-icon>
-        </button>
-        }
-      </div>
-      <p class="settings-language-helper">Tap a language chip to remove it.</p>
-      }
-
-      <div class="settings-stack__action settings-language-picker">
-        <div class="combobox-wrap">
-          <div
-            class="combobox-input-wrap"
-            [class.is-open]="isLanguageComboboxOpen"
-          >
-            <ion-icon name="search-outline" class="combobox-search"></ion-icon>
-            <ion-input
-              class="combobox-input"
-              [(ngModel)]="languageSearchQuery"
-              placeholder="Search by language name or code"
-              (ionFocus)="openLanguageCombobox()"
-              (ionBlur)="onLanguageComboboxBlur()"
-            ></ion-input>
-            <ion-icon
-              name="chevron-down-outline"
-              class="combobox-chevron"
-            ></ion-icon>
-          </div>
-
-          @if (isLanguageComboboxOpen) {
-          <div class="settings-language-list combobox-dropdown rounded-lg">
-            @for (lang of filteredLanguageOptions; track lang.code) {
-            <button
-              class="settings-language-row settings-language-row--button"
-              type="button"
-              (click)="selectLanguageToBlock(lang)"
-            >
-              <div class="min-w-0">
-                <p class="m-0 text-[0.83rem] font-semibold">{{ lang.label }}</p>
-                <p
-                  class="m-0 text-[0.68rem]"
-                  style="color: var(--ion-color-medium)"
-                >
-                  {{ lang.code.toUpperCase() }}
-                </p>
-              </div>
-              <ion-icon
-                name="add-outline"
-                style="color: var(--ion-color-medium)"
-              ></ion-icon>
-            </button>
-            } @if (!filteredLanguageOptions.length) {
-            <p
-              class="m-0 px-3 py-3 text-[0.78rem]"
-              style="color: var(--ion-color-medium)"
-            >
-              No matching language found.
-            </p>
-            }
-          </div>
-          }
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div
-    class="mx-4 border-t"
-    style="border-color: var(--ion-color-step-100)"
+    style="border-color: var(--app-border)"
   ></div>
 
   <!-- DATA -->
   <div class="px-4 pb-2 pt-4">
     <p
       class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--ion-color-medium)"
+      style="color: var(--app-muted)"
     >
       Data
     </p>
@@ -248,14 +56,14 @@
     <!-- Letterboxd Interoperability -->
     <button
       class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="importLetterboxd()"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold text-primary">Import from Letterboxd</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Import your diary, grades, reviews and watchlist (.zip or .csv)
         </p>
@@ -277,7 +85,7 @@
         <p class="m-0 text-[0.88rem] font-semibold text-warning">Undo Last Letterboxd Import</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Revert your collection back to the pre-import backup snapshot
         </p>
@@ -293,14 +101,14 @@
 
     <button
       class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="exportLetterboxdZip()"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold">Export to Letterboxd (ZIP)</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Download standard diary.csv, ratings.csv &amp; watchlist.csv archive
         </p>
@@ -308,7 +116,7 @@
       <div class="settings-stack__action settings-stack__action--end">
         <ion-icon
           name="archive-outline"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         ></ion-icon>
       </div>
     </button>
@@ -316,14 +124,14 @@
     @if (missingMetadataCount > 0) {
     <button
       class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="startMetadataBackfill()"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold">Sync Metadata for Offline Analytics</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           {{ missingMetadataCount }} titles can be cached for offline stats &amp; genres
         </p>
@@ -331,7 +139,7 @@
       <div class="settings-stack__action settings-stack__action--end">
         <ion-icon
           name="sync-outline"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         ></ion-icon>
       </div>
     </button>
@@ -339,14 +147,14 @@
 
     <button
       class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="exportData()"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold">Export my data</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Download a JSON backup of all your data
         </p>
@@ -354,21 +162,21 @@
       <div class="settings-stack__action settings-stack__action--end">
         <ion-icon
           name="download-outline"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         ></ion-icon>
       </div>
     </button>
 
     <button
       class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="importData()"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold">Import data</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Restore from a previously exported JSON file
         </p>
@@ -376,14 +184,14 @@
       <div class="settings-stack__action settings-stack__action--end">
         <ion-icon
           name="cloud-upload-outline"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         ></ion-icon>
       </div>
     </button>
 
     <button
       class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="clearWatchLog()"
     >
       <div class="settings-stack__header">
@@ -395,7 +203,7 @@
         </p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Remove all watched entries
         </p>
@@ -410,7 +218,7 @@
 
     <button
       class="settings-card settings-stack settings-stack--toggle w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
       (click)="clearAllData()"
     >
       <div class="settings-stack__header">
@@ -422,7 +230,7 @@
         </p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           Reset everything including settings
         </p>
@@ -434,93 +242,17 @@
         ></ion-icon>
       </div>
     </button>
-  </div>
-
-  <div
-    class="mx-4 border-t"
-    style="border-color: var(--ion-color-step-100)"
-  ></div>
-
-  <!-- ABOUT -->
-  <div class="px-4 pb-2 pt-4">
-    <p
-      class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
-      style="color: var(--ion-color-medium)"
-    >
-      About
-    </p>
-
-    <div
-      class="settings-card settings-stack settings-stack--toggle mb-2 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">App version</p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <span class="text-[0.82rem]" style="color: var(--ion-color-medium)"
-          >{{ appVersion }}</span
-        >
-      </div>
-    </div>
 
     <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
-      (click)="checkForUpdates()"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Check for updates</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Check GitHub releases for newer versions
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        @if (!isCheckingForUpdate) {
-        <ion-icon
-          name="refresh-outline"
-          style="color: var(--ion-color-medium)"
-        ></ion-icon>
-        } @if (isCheckingForUpdate) {
-        <ion-spinner name="dots"></ion-spinner>
-        }
-      </div>
-    </button>
-
-    <div
-      class="settings-card settings-stack settings-stack--toggle mb-2 rounded-xl border px-3 py-3"
-      style="border-color: var(--ion-color-step-100)"
-    >
-      <div class="settings-stack__header">
-        <p class="m-0 text-[0.88rem] font-semibold">Check updates on launch</p>
-        <p
-          class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
-        >
-          Automatically check for new releases when app starts
-        </p>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-toggle
-          [checked]="settings.autoCheckUpdates !== false"
-          (ionChange)="setAutoCheckUpdates($any($event).detail.checked)"
-        ></ion-toggle>
-      </div>
-    </div>
-
-    <button
-      class="settings-card settings-stack settings-stack--toggle mb-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+      class="settings-card settings-stack settings-stack--toggle mt-2 w-full rounded-xl border px-3 py-3 text-left transition-colors hover:bg-white/5"
+      style="border-color: var(--app-border)"
       (click)="editTmdbApiKey()"
     >
       <div class="settings-stack__header">
         <p class="m-0 text-[0.88rem] font-semibold">TMDb API Key</p>
         <p
           class="m-0 mt-[2px] text-[0.7rem]"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         >
           {{ settings.tmdbApiKey ? 'Custom key configured' : 'Using bundled default key' }}
         </p>
@@ -528,14 +260,43 @@
       <div class="settings-stack__action settings-stack__action--end">
         <ion-icon
           name="key-outline"
-          style="color: var(--ion-color-medium)"
+          style="color: var(--app-muted)"
         ></ion-icon>
       </div>
     </button>
+  </div>
+
+  <div
+    class="mx-4 border-t"
+    style="border-color: var(--app-border)"
+  ></div>
+
+  <!-- ABOUT -->
+  <div class="px-4 pb-2 pt-4">
+    <p
+      class="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em]"
+      style="color: var(--app-muted)"
+    >
+      About
+    </p>
+
+    <div
+      class="settings-card settings-stack settings-stack--toggle mb-2 rounded-xl border px-3 py-3"
+      style="border-color: var(--app-border)"
+    >
+      <div class="settings-stack__header">
+        <p class="m-0 text-[0.88rem] font-semibold">App version</p>
+      </div>
+      <div class="settings-stack__action settings-stack__action--end">
+        <span class="text-[0.82rem]" style="color: var(--app-muted)"
+          >{{ appVersion }}</span
+        >
+      </div>
+    </div>
 
     <div
       class="settings-card mb-2 flex flex-col items-center rounded-xl border px-3 py-5"
-      style="border-color: var(--ion-color-step-100)"
+      style="border-color: var(--app-border)"
     >
       <a
         href="https://www.themoviedb.org"
@@ -551,7 +312,7 @@
       </a>
       <p
         class="m-0 text-center text-[0.8rem]"
-        style="color: var(--ion-color-medium)"
+        style="color: var(--app-muted)"
       >
         This product uses the TMDB API but is not endorsed or certified by
         <a
@@ -566,28 +327,15 @@
       </p>
     </div>
 
-    <a
-      [href]="githubRepoUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="settings-card settings-stack settings-stack--toggle mb-2 rounded-xl border px-3 py-3 no-underline transition-colors hover:bg-white/5"
-      style="border-color: var(--ion-color-step-100)"
+    <div
+      class="settings-card mb-2 rounded-xl border px-3 py-3"
+      style="border-color: var(--app-border)"
     >
-      <div class="settings-stack__header">
-        <span
-          class="text-[0.88rem] font-semibold"
-          style="color: var(--ion-color-primary)"
-        >
-          View GitHub Repository
-        </span>
-      </div>
-      <div class="settings-stack__action settings-stack__action--end">
-        <ion-icon
-          name="logo-github"
-          style="color: var(--ion-color-primary)"
-        ></ion-icon>
-      </div>
-    </a>
+      <p class="m-0 text-[0.88rem] font-semibold">Credits</p>
+      <p class="m-0 mt-[2px] text-[0.7rem]" style="color: var(--app-muted)">
+        A fork of Open Movie Tracker by r-shafi.
+      </p>
+    </div>
   </div>
 
   <div class="h-12"></div>

@@ -6,12 +6,11 @@
 //  Primary Green:        #76c893  (rgb 118 200 147)  ← default
 //  Primary Red:          #d90429  (rgb 217 4 41)
 //
-//  The active primary is stored in localStorage (key: mva_primary_color)
-//  and applied at boot by app.component.ts via setDocumentPrimary().
 // ─────────────────────────────────────────────────────────────────────────────
 
-:root {
-  // ── Active primary (default: green; overridden at boot) ───────────────────
+// html:root (not :root) so these win over Ionic's core.css, which loads later.
+html:root {
+  // ── Active primary (always green) ───────────────────
   --ion-color-primary: #76c893;
   --ion-color-primary-rgb: 118, 200, 147;
   --ion-color-primary-contrast: #212529;

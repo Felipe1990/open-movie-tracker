@@ -7,7 +7,6 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { LogSheetService } from 'src/app/shared-module/log-sheet/log-sheet.service';
 import { Grade, GRADE_ICON, GRADE_LABEL, gradeOf } from 'src/app/services/grade';
 import { UserDataService } from 'src/app/services/user-data.service';
@@ -111,11 +110,6 @@ export class PosterCardComponent implements OnChanges, OnDestroy {
   private async triggerLongPress() {
     if (!this.item) {
       return;
-    }
-    try {
-      await Haptics.impact({ style: ImpactStyle.Medium });
-    } catch {
-      // Ignore haptics errors on unsupported platforms.
     }
     const mediaType = (this.item.media_type || this.mediaType) as 'movie' | 'tv';
     await this.logSheet.open({

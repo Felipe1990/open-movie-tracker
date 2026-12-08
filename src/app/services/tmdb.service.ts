@@ -55,7 +55,7 @@ export class TmdbService {
     let p = new HttpParams()
       .set('api_key', this.key)
       .set('language', s.language)
-      .set('include_adult', String(s.includeAdult));
+      .set('include_adult', 'false');
     Object.entries(extra).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') {
         p = p.set(k, String(v));
@@ -85,7 +85,6 @@ export class TmdbService {
           return timer(this.retryDelay(err, retryCount));
         },
       }),
-      map((res) => this.applyBlockedLanguageFilter(res)),
       tap((res) => this.writeCache(cacheKey, res)),
       catchError((err) => {
         // Expired entries are "not fresh", not useless: better than an error screen.
@@ -232,32 +231,6 @@ export class TmdbService {
         // ignore
       }
     }
-  }
-
-  private applyBlockedLanguageFilter<T>(payload: T): T {
-    if (!payload || typeof payload !== 'object') {
-      return payload;
-    }
-    const blocked = this.userData.getSettings().excludeLanguages || [];
-    if (!blocked.length) {
-      return payload;
-    }
-
-    const lowerBlocked = new Set(blocked.map((code) => code.toLowerCase()));
-    const asRecord = payload as Record<string, any>;
-    if (!Array.isArray(asRecord.results)) {
-      return payload;
-    }
-
-    const nextResults = asRecord.results.filter((item: any) => {
-      const lang = (item?.original_language || '').toLowerCase();
-      return !lang || !lowerBlocked.has(lang);
-    });
-
-    return {
-      ...(payload as any),
-      results: nextResults,
-    } as T;
   }
 
   // ── Trending ───────────────────────────────────────────────────────────────

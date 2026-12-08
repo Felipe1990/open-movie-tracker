@@ -2,7 +2,6 @@ import { Component, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
-import { HapticFeedbackService } from '../services/haptic-feedback.service';
 import { TmdbService } from '../services/tmdb.service';
 import { ToastService } from '../services/toast.service';
 import { UserDataService } from '../services/user-data.service';
@@ -46,7 +45,6 @@ export class DiscoverPage implements OnDestroy {
   constructor(
     private tmdb: TmdbService,
     private userData: UserDataService,
-    private haptics: HapticFeedbackService,
     private toast: ToastService,
     private router: Router,
   ) {}
@@ -121,7 +119,6 @@ export class DiscoverPage implements OnDestroy {
     this.isSpinning = true;
     this.error = false;
     this.clearTimers();
-    this.haptics.lightImpact();
 
     const reduced = this.reducedMotion;
     this.slots = this.slots.map(() => ({

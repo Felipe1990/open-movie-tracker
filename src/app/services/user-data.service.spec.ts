@@ -465,8 +465,8 @@ describe('UserDataService', () => {
           d: 'junk',
           ['__proto__']: { id: 1, media_type: 'movie', title: 'proto' },
         },
-        mva_settings: { theme: 'dark', primaryColor: 'blue', excludeLanguages: ['fr', 3], tmdbApiKey: 'SECRET',
-          fadeWatched: true, defaultMediaTab: 'tv', episodeWatched: { '1-1-1': true, bad: true } },
+        mva_settings: { theme: 'dark', primaryColor: 'red', excludeLanguages: ['fr'], includeAdult: true, tmdbApiKey: 'SECRET',
+          fadeWatched: true, defaultMediaTab: 'tv', hapticsEnabled: false, episodeWatched: { '1-1-1': true, bad: true } },
       });
       const r = service.importBackup(raw, 'merge');
       expect(r.success).toBeTrue();
@@ -483,17 +483,20 @@ describe('UserDataService', () => {
       expect(e.snapshot!.directors!.length).toBe(1);
       const s = service.getSettings();
       expect(s.theme).toBe('dark');
-      expect(s.primaryColor).toBe('green');
-      expect(s.excludeLanguages).toEqual(['fr']);
       expect(s.fadeWatched).toBeTrue();
-      expect(s.defaultMediaTab).toBe('tv');
+      for (const k of ['primaryColor', 'excludeLanguages', 'includeAdult', 'defaultMediaTab', 'hapticsEnabled']) {
+        expect(k in s).toBeFalse();
+      }
       expect(s.tmdbApiKey).toBe('');
       expect(service.isEpisodeWatched(1, 1, 1)).toBeTrue();
     });
 
-    it('keeps primaryColor red from the file', () => {
-      service.importBackup(wrap({ mva_settings: { primaryColor: 'red' } }), 'merge');
-      expect(service.getSettings().primaryColor).toBe('red');
+    it('ignores removed settings already in localStorage', () => {
+      localStorage.setItem('mva_settings', JSON.stringify({ theme: 'light', primaryColor: 'red', includeAdult: true, excludeLanguages: ['fr'] }));
+      const s = service.getSettings();
+      expect(s.theme).toBe('light');
+      expect('primaryColor' in s).toBeFalse();
+      expect('excludeLanguages' in s).toBeFalse();
     });
 
     it('replace clears absent sections and keeps the TMDB key', () => {

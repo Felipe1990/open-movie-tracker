@@ -86,15 +86,9 @@ export interface AppSettings {
   theme: 'system' | 'light' | 'dark';
   language: string;
   region: string;
-  includeAdult: boolean;
   displayName: string;
-  excludeLanguages: string[];
   fadeWatched: boolean;
-  defaultMediaTab: 'movies' | 'tv';
-  primaryColor: 'green' | 'red';
   tmdbApiKey?: string;
-  autoCheckUpdates?: boolean;
-  hapticsEnabled?: boolean;
   customCover?: {
     mediaType: 'movie' | 'tv';
     id: number;
@@ -2092,6 +2086,16 @@ export class UserDataService {
     return !UserDataService.UNSAFE_KEYS.has(key);
   }
 
+  /** Settings that no longer exist; stored or imported values are dropped. */
+  private static readonly REMOVED_SETTING_KEYS = [
+    'primaryColor',
+    'hapticsEnabled',
+    'defaultMediaTab',
+    'includeAdult',
+    'excludeLanguages',
+    'autoCheckUpdates',
+  ];
+
   private static isRecord(v: unknown): v is Record<string, unknown> {
     return !!v && typeof v === 'object' && !Array.isArray(v);
   }
@@ -2211,17 +2215,7 @@ export class UserDataService {
     if (typeof region === 'string' && region) out.region = region;
     const displayName = own('displayName');
     if (typeof displayName === 'string') out.displayName = displayName.slice(0, 50);
-    if (typeof own('includeAdult') === 'boolean') out.includeAdult = own('includeAdult') as boolean;
     if (typeof own('fadeWatched') === 'boolean') out.fadeWatched = own('fadeWatched') as boolean;
-    if (typeof own('autoCheckUpdates') === 'boolean') out.autoCheckUpdates = own('autoCheckUpdates') as boolean;
-    if (typeof own('hapticsEnabled') === 'boolean') out.hapticsEnabled = own('hapticsEnabled') as boolean;
-    const tab = own('defaultMediaTab');
-    if (tab === 'movies' || tab === 'tv') out.defaultMediaTab = tab;
-    const color = own('primaryColor');
-    if (color === 'green' || color === 'red') out.primaryColor = color;
-    if (Array.isArray(own('excludeLanguages'))) {
-      out.excludeLanguages = UserDataService.stringArray(own('excludeLanguages'));
-    }
     const cover = own('customCover');
     if (cover === null) {
       out.customCover = null;
@@ -2446,14 +2440,9 @@ export class UserDataService {
       theme: 'system',
       language: 'en-US',
       region: 'US',
-      includeAdult: false,
       displayName: 'Movie Fan',
-      excludeLanguages: [],
       fadeWatched: false,
-      defaultMediaTab: 'movies',
-      primaryColor: 'green',
       tmdbApiKey: '',
-      autoCheckUpdates: true,
     };
   }
 
@@ -2467,12 +2456,12 @@ export class UserDataService {
       this.writeJson(this.SETTINGS_KEY, fresh);
       return fresh;
     }
-    const merged = { ...this.buildDefaultSettings(), ...stored };
+    const merged = { ...this.buildDefaultSettings(), ...stored } as SettingsRecord & Record<string, unknown>;
+    for (const k of UserDataService.REMOVED_SETTING_KEYS) {
+      delete merged[k];
+    }
     if (merged.episodeWatched !== undefined && !UserDataService.isRecord(merged.episodeWatched)) {
       delete merged.episodeWatched;
-    }
-    if (stored.autoCheckUpdates === undefined) {
-      merged.autoCheckUpdates = true;
     }
     if (!stored.displayName && stored.displayName !== '') {
       merged.displayName = 'Movie Fan';
@@ -3031,7 +3020,6 @@ export class UserDataService {
       ...this.buildDefaultSettings(),
       ...(legacySettings || {}),
       fadeWatched: false,
-      defaultMediaTab: (legacySettings?.defaultMediaTab as 'movies' | 'tv') || 'movies',
       episodeWatched: Object.keys(watchedEpisodes).length ? watchedEpisodes : undefined,
     };
 

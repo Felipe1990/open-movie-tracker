@@ -1,4 +1,4 @@
-<ion-tabs (ionTabsDidChange)="onTabChange()">
+<ion-tabs>
   <ion-tab-bar slot="bottom">
     <ion-tab-button tab="home">
       <ion-icon name="home-outline"></ion-icon>
@@ -8,18 +8,6 @@
     <ion-tab-button tab="discover">
       <ion-icon name="dice-outline"></ion-icon>
       <ion-label>Discover</ion-label>
-    </ion-tab-button>
-
-    <ion-tab-button
-      class="quick-log-tab-button"
-      (click)="openQuickLog($event)"
-      [attr.aria-label]="'Quick log film or TV show'"
-      aria-label="Quick log film or TV show"
-    >
-      <div class="quick-log-circle">
-        <ion-icon name="add"></ion-icon>
-      </div>
-      <span class="sr-only">Quick log film or TV show</span>
     </ion-tab-button>
 
     <ion-tab-button tab="search">
