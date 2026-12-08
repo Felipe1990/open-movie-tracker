@@ -94,4 +94,54 @@ describe('LetterboxdExportService', () => {
     expect(unzipped.files['ratings.csv']).toContain('Casablanca');
     expect(unzipped.files['watchlist.csv']).toContain('Dune: Part Two');
   });
+
+  it('should export clean URIs, empty cells for missing rating, and empty dates for unknown dates', () => {
+    userData.logEntry({
+      id: 201,
+      media_type: 'movie',
+      title: 'Has Uri',
+      poster_path: null,
+      watchedAt: '2024-02-02T00:00:00Z',
+      dateUnknown: false,
+      rating: null,
+      rewatch: false,
+      review: 'nice',
+      tags: [],
+      liked: true,
+      sourceKey: 'https://boxd.it/abc#diary:2024-02-02:2024-02-02:0',
+      release_date: '2000-01-01',
+    });
+    userData.logEntry({
+      id: 202,
+      media_type: 'movie',
+      title: 'No Uri',
+      poster_path: null,
+      watchedAt: null,
+      dateUnknown: true,
+      rating: 3,
+      rewatch: false,
+      review: '',
+      tags: [],
+      liked: true,
+      sourceKey: 'no uri|1999#watched',
+      release_date: '1999-01-01',
+    });
+
+    const diary = service.exportDiaryCsv();
+    expect(diary).toContain('https://boxd.it/abc');
+    expect(diary).not.toContain('#diary');
+
+    const watched = service.exportWatchedCsv();
+    expect(watched).not.toContain('#watched');
+    expect(watched).not.toContain('no uri');
+
+    const reviews = service.exportReviewsCsv();
+    expect(reviews).toContain('Has Uri');
+
+    const ratings = service.exportRatingsCsv();
+    expect(ratings).not.toContain('Has Uri');
+    const parsed = CsvParser.parse(ratings);
+    expect(parsed.rows[0].Date).toBe('');
+    expect(parsed.rows[0].Rating).toBe('3.0');
+  });
 });

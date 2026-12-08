@@ -2,7 +2,8 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { Subscription, filter } from 'rxjs';
-import { UpdateService } from './services/update.service';
+import { ToastService } from './services/toast.service';
+import { UpdateService, isTrustedReleaseUrl } from './services/update.service';
 import { UserDataService } from './services/user-data.service';
 
 export function applyPrimaryColor(color: 'green' | 'red'): void {
@@ -43,12 +44,14 @@ export function applyTheme(theme: 'system' | 'light' | 'dark'): void {
 })
 export class AppComponent implements OnInit, OnDestroy {
   private routeSub = Subscription.EMPTY;
+  private writeFailSub = Subscription.EMPTY;
 
   constructor(
     private userData: UserDataService,
     private router: Router,
     private alertCtrl: AlertController,
     private updateService: UpdateService,
+    private toast: ToastService,
   ) {
     const settings = this.userData.getSettings();
     applyPrimaryColor(settings.primaryColor);
@@ -68,11 +71,16 @@ export class AppComponent implements OnInit, OnDestroy {
         });
       });
 
+    this.writeFailSub = this.userData.lastWriteFailed$.subscribe(() => {
+      this.toast.showToast('Couldn\'t save: your device storage is full.', 4000);
+    });
+
     this.checkForUpdates();
   }
 
   ngOnDestroy(): void {
     this.routeSub.unsubscribe();
+    this.writeFailSub.unsubscribe();
   }
 
   private checkForUpdates(): void {
@@ -92,7 +100,9 @@ export class AppComponent implements OnInit, OnDestroy {
             {
               text: 'Update now',
               handler: () => {
-                window.open(update.releaseUrl, '_blank');
+                if (isTrustedReleaseUrl(update.releaseUrl)) {
+                  window.open(update.releaseUrl, '_blank');
+                }
               },
             },
           ],

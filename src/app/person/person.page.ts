@@ -1,8 +1,9 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ModalController } from '@ionic/angular';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { TmdbService } from '../services/tmdb.service';
+import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
 import { ImageViewerComponent } from '../shared-module/image-viewer/image-viewer.component';
 
 @Component({
@@ -16,6 +17,10 @@ export class PersonPage implements OnInit {
   credits: any;
   images: any[] = [];
   isLoading = true;
+  errorMessage = '';
+  errorRetryable = true;
+  errorKind: TmdbErrorKind | null = null;
+  private id = 0;
   showFullBio = false;
   activeTab: 'movies' | 'tv' | 'photos' = 'movies';
   creditRole: 'all' | 'acting' | 'crew' = 'all';
@@ -29,11 +34,31 @@ export class PersonPage implements OnInit {
   ) {}
 
   ngOnInit() {
-    const id = +this.route.snapshot.paramMap.get('id')!;
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      this.isLoading = false;
+      this.errorKind = 'not-found';
+      this.errorMessage = 'This link doesn\'t point to a valid title.';
+      this.errorRetryable = false;
+      return;
+    }
+    this.id = id;
+    this.load();
+  }
+
+  retry() {
+    this.load();
+  }
+
+  private load() {
+    const id = this.id;
+    this.isLoading = true;
+    this.errorKind = null;
+    this.errorMessage = '';
     forkJoin({
       person: this.tmdb.getPersonDetails(id),
-      credits: this.tmdb.getPersonCredits(id),
-      images: this.tmdb.getPersonImages(id),
+      credits: this.tmdb.getPersonCredits(id).pipe(catchError(() => of(null as any))),
+      images: this.tmdb.getPersonImages(id).pipe(catchError(() => of({ profiles: [] } as any))),
     }).subscribe({
       next: (data: any) => {
         this.person = data.person;
@@ -44,7 +69,11 @@ export class PersonPage implements OnInit {
         this.isLoading = false;
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
+        const info = describeTmdbError(err);
+        this.errorKind = info.kind;
+        this.errorMessage = info.message;
+        this.errorRetryable = info.retryable;
         this.isLoading = false;
       },
     });

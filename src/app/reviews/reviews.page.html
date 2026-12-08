@@ -57,7 +57,16 @@
   } }
 
   <!-- Results -->
-  @if (!isLoading) { @for (review of filteredReviews; track review) {
+  @if (!isLoading && errorKind) {
+  <app-error-state
+    [message]="errorMessage"
+    [retryable]="errorRetryable"
+    [showSettingsLink]="errorKind === 'invalid-key'"
+    (retry)="retry()"
+  ></app-error-state>
+  }
+
+  @if (!isLoading && !errorKind) { @for (review of filteredReviews; track review) {
   <div
     class="review-card"
     [id]="reviewElementId(review.id)"

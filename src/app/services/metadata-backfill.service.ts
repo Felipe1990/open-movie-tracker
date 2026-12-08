@@ -10,7 +10,11 @@ export interface BackfillProgress {
   total: number;
   currentTitle: string;
   failedCount?: number;
+  /** Set when the run stopped because TMDB rejected the API key (401). */
+  stoppedReason?: 'invalid-key';
 }
+
+const EMPTY_RESPONSE = 'Empty response from TMDB';
 
 @Injectable({
   providedIn: 'root',
@@ -26,6 +30,7 @@ export class MetadataBackfillService {
   });
 
   private shouldStop = false;
+  private runId = 0;
 
   constructor(
     private userData: UserDataService,
@@ -91,6 +96,7 @@ export class MetadataBackfillService {
     }
 
     this.shouldStop = false;
+    const runId = ++this.runId;
     this.progress$.next({
       isRunning: true,
       isPaused: false,
@@ -104,18 +110,21 @@ export class MetadataBackfillService {
     let failedCount = 0;
     const total = missing.length;
     let backoffMs = 0;
+    let pausedExit = false;
+    let stoppedReason: BackfillProgress['stoppedReason'];
 
     for (const item of missing) {
+      if (runId !== this.runId) {
+        return; // superseded by a newer run
+      }
       if (this.shouldStop) {
+        pausedExit = true;
         break;
       }
 
       // Check network connectivity
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        this.progress$.next({
-          ...this.progress$.value,
-          isPaused: true,
-        });
+      if (this.isOffline()) {
+        pausedExit = true;
         break;
       }
 
@@ -136,14 +145,28 @@ export class MetadataBackfillService {
         await this.fetchAndSaveSnapshot(item.media_type, item.id);
         backoffMs = 0; // reset on success
       } catch (err: any) {
+        if (err?.status === 401) {
+          // Invalid key: every remaining title would fail the same way.
+          stoppedReason = 'invalid-key';
+          break;
+        }
+        if (this.isOffline()) {
+          // The failure is the connection, not the title: don't mark it failed.
+          pausedExit = true;
+          break;
+        }
         failedCount++;
         const isRateLimit = err?.status === 429;
-        backoffMs = isRateLimit ? Math.min((backoffMs || 1000) * 2, 16000) : 0;
+        backoffMs = isRateLimit
+          ? Math.min((backoffMs || 1000) * 2, 16000)
+          : Math.min((backoffMs || 500) * 2, 8000);
 
         const currentStatus = this.userData.getBackfillStatus()[`${item.media_type}:${item.id}`];
         this.userData.setBackfillItemStatus(item.media_type, item.id, {
           status: 'failed',
-          attempts: (currentStatus?.attempts || 0) + 1,
+          // An empty response won't improve on retry: exhaust attempts so it isn't queued again.
+          attempts:
+            err?.message === EMPTY_RESPONSE ? 3 : (currentStatus?.attempts || 0) + 1,
           error: err?.message || (isRateLimit ? 'Rate limited (429)' : 'Fetch error'),
           lastAttempt: new Date().toISOString(),
         });
@@ -155,14 +178,24 @@ export class MetadataBackfillService {
       await new Promise((r) => setTimeout(r, 200));
     }
 
+    if (runId !== this.runId) {
+      return; // a newer run took over
+    }
+
+    // Keep isPaused when we stopped for the network (or pause()) so `online` resumes us.
     this.progress$.next({
       isRunning: false,
-      isPaused: false,
+      isPaused: pausedExit,
       completed,
       total,
       currentTitle: '',
       failedCount,
+      ...(stoppedReason ? { stoppedReason } : {}),
     });
+  }
+
+  private isOffline(): boolean {
+    return typeof navigator !== 'undefined' && !navigator.onLine;
   }
 
   public pause(): void {
@@ -183,7 +216,7 @@ export class MetadataBackfillService {
   private async fetchAndSaveSnapshot(mediaType: 'movie' | 'tv', id: number): Promise<void> {
     if (mediaType === 'movie') {
       const details: any = await firstValueFrom(this.tmdb.getMovieDetails(id));
-      if (!details) return;
+      if (!details) throw new Error(EMPTY_RESPONSE);
 
       const directors = details.credits?.crew
         ? details.credits.crew
@@ -239,7 +272,7 @@ export class MetadataBackfillService {
       this.userData.updateSnapshot('movie', id, snapshot);
     } else {
       const details: any = await firstValueFrom(this.tmdb.getTvDetails(id));
-      if (!details) return;
+      if (!details) throw new Error(EMPTY_RESPONSE);
 
       const runtime = (details.episode_run_time && details.episode_run_time.length)
         ? details.episode_run_time[0]

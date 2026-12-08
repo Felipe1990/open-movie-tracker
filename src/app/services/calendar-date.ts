@@ -42,6 +42,15 @@ export class CalendarDate {
     'Dec',
   ];
 
+  /** Number of days in the given month (month is 1-12), leap years included. */
+  private static daysInMonth(year: number, month: number): number {
+    if (month === 2) {
+      const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+      return leap ? 29 : 28;
+    }
+    return [4, 6, 9, 11].includes(month) ? 30 : 31;
+  }
+
   /**
    * Parses a calendar date string (YYYY-MM-DD or leading YYYY-MM-DD) into year, month, day.
    * Does NOT construct a JavaScript Date object.
@@ -58,7 +67,10 @@ export class CalendarDate {
     const month = parseInt(match[2], 10);
     const day = parseInt(match[3], 10);
 
-    if (isNaN(year) || isNaN(month) || isNaN(day) || month < 1 || month > 12 || day < 1 || day > 31) {
+    if (isNaN(year) || isNaN(month) || isNaN(day) || year < 1 || month < 1 || month > 12 || day < 1) {
+      return null;
+    }
+    if (day > CalendarDate.daysInMonth(year, month)) {
       return null;
     }
     return { year, month, day };

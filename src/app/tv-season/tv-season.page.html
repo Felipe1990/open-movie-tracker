@@ -73,4 +73,13 @@
         }
       </ion-list>
     }
+
+  @if (!isLoading && !season) {
+    <app-error-state
+    [message]="errorMessage"
+    [retryable]="errorRetryable"
+    [showSettingsLink]="errorKind === 'invalid-key'"
+    (retry)="retry()"
+  ></app-error-state>
+  }
   </ion-content>

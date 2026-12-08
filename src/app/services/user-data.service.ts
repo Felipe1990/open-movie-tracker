@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Observable, Subject } from 'rxjs';
 import { ToastService } from './toast.service';
 import { CalendarDate } from './calendar-date';
 import { Grade, GRADES, gradeOf } from './grade';
@@ -127,6 +128,8 @@ export interface ImportResult {
     favorites: number;
     lists: number;
   };
+  /** Number of invalid items that were skipped during import. */
+  skippedCount?: number;
 }
 
 export interface MetricCoverage {
@@ -241,7 +244,22 @@ export class UserDataService {
   readonly BACKFILL_STATUS_KEY = 'mva_backfill_status';
   readonly PERSON_PHOTOS_KEY = 'mva_person_photos';
 
+  /** Letterboxd import keys (see letterboxd-import.service.ts and tmdb-matcher.ts). */
+  private readonly LETTERBOXD_BACKUP_KEY = 'mva_import_backup';
+  private readonly LETTERBOXD_SESSION_KEY = 'mva_import_session';
+  private readonly LETTERBOXD_MATCH_CACHE_KEY = 'mva_import_match_cache';
+  private readonly TMDB_CACHE_PREFIX = 'tmdb_cache_v';
+
   private inMemoryCache = new Map<string, any>();
+  private readonly writeFailedSubject = new Subject<void>();
+
+  /**
+   * Emits every time a localStorage write finally fails (quota exceeded, even after
+   * the TMDB response cache was purged and the write retried). The UI can subscribe
+   * and show a "Couldn't save: storage is full" message. The in-memory cache is
+   * invalidated for the failed key, so subsequent reads reflect what is really stored.
+   */
+  readonly lastWriteFailed$: Observable<void> = this.writeFailedSubject.asObservable();
 
   constructor(private toast: ToastService) {
     this.hookStorage();
@@ -287,12 +305,37 @@ export class UserDataService {
   }
 
   private initializeStorage(): void {
-    this.migrateFromLegacy();
-    this.migrateToSchemaV2();
-    this.migrateToSchemaV3();
-    this.migrateToSchemaV4();
-    this.migrateToSchemaV5();
-    this.harvestCachedPersonPhotos();
+    // Each migration is isolated: bad stored data must never break app start-up,
+    // and a migration that did not fully succeed does not advance the schema version.
+    const steps: Array<{ run: () => void; version?: number }> = [
+      { run: () => this.migrateFromLegacy() },
+      { run: () => this.migrateToSchemaV2(), version: 2 },
+      { run: () => this.migrateToSchemaV3(), version: 3 },
+      { run: () => this.migrateToSchemaV4(), version: 4 },
+      { run: () => this.migrateToSchemaV5(), version: 5 },
+      { run: () => this.harvestCachedPersonPhotos() },
+    ];
+    for (const step of steps) {
+      try {
+        step.run();
+      } catch {
+        // ignore: the version marker stays where it was, the step retries next launch
+      }
+      // Never run a later schema step on data an earlier step failed to migrate.
+      if (step.version !== undefined && Number(localStorage.getItem(this.SCHEMA_VERSION_KEY) || '1') < step.version) {
+        break;
+      }
+    }
+  }
+
+  /** Advances the schema version marker; returns false when the write failed. */
+  private setSchemaVersion(version: number): boolean {
+    try {
+      localStorage.setItem(this.SCHEMA_VERSION_KEY, String(version));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private harvestCachedPersonPhotos(): void {
@@ -301,14 +344,14 @@ export class UserDataService {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('tmdb_cache_v2:')) {
+        if (key && key.startsWith(this.TMDB_CACHE_PREFIX)) {
           const raw = localStorage.getItem(key);
           if (raw) {
             const parsed = JSON.parse(raw);
-            const data = parsed.data || {};
+            const data = parsed?.data || {};
             const cast = data.credits?.cast || data.aggregate_credits?.cast || [];
             const crew = data.credits?.crew || data.aggregate_credits?.crew || [];
-            const allMembers = [...cast, ...crew];
+            const allMembers = [...(Array.isArray(cast) ? cast : []), ...(Array.isArray(crew) ? crew : [])];
             if (Array.isArray(allMembers)) {
               for (const c of allMembers) {
                 if (c && c.profile_path) {
@@ -342,7 +385,7 @@ export class UserDataService {
 
   savePersonPhoto(id: number | string, path: string): void {
     if (!id || !path) return;
-    const photos = this.readJson<Record<string, string>>(this.PERSON_PHOTOS_KEY, {});
+    const photos = this.readMutable<Record<string, string>>(this.PERSON_PHOTOS_KEY, {});
     photos[String(id)] = path;
     this.writeJson(this.PERSON_PHOTOS_KEY, photos);
   }
@@ -372,10 +415,16 @@ export class UserDataService {
 
   saveProfile(patch: Partial<UserProfile>): void {
     const current = this.getProfile();
+    const defined: Partial<UserProfile> = {};
+    (Object.keys(patch) as Array<keyof UserProfile>).forEach((k) => {
+      if (patch[k] !== undefined) {
+        (defined as Record<string, unknown>)[k] = patch[k];
+      }
+    });
     const updated: UserProfile = {
       ...current,
-      ...patch,
-      joinedAt: current.joinedAt || patch.joinedAt || new Date().toISOString(),
+      ...defined,
+      joinedAt: current.joinedAt || defined.joinedAt || new Date().toISOString(),
     };
     this.writeJson(this.PROFILE_KEY, updated);
   }
@@ -387,7 +436,7 @@ export class UserDataService {
   }
 
   getWatchedList(): WatchedEntry[] {
-    const entries = Object.values(this.getWatched());
+    const entries = Object.values(this.getWatched()).filter((e) => !!e && typeof e === 'object');
     return entries.sort((a, b) => {
       if (a.dateUnknown && !b.dateUnknown) return 1;
       if (!a.dateUnknown && b.dateUnknown) return -1;
@@ -407,7 +456,7 @@ export class UserDataService {
   getAllWatchedEntriesFor(mediaType: string, id: number): WatchedEntry[] {
     const watched = Object.values(this.getWatched());
     return watched
-      .filter((e) => e.media_type === mediaType && e.id === id)
+      .filter((e) => !!e && e.media_type === mediaType && e.id === id)
       .sort((a, b) => {
         if (a.dateUnknown && !b.dateUnknown) return 1;
         if (!a.dateUnknown && b.dateUnknown) return -1;
@@ -439,7 +488,7 @@ export class UserDataService {
       isNewRewatchLog?: boolean;
     },
   ): WatchedEntry {
-    const watched = this.getWatched();
+    const watched = this.readMutable<Record<string, WatchedEntry>>(this.WATCHED_KEY, {});
     const existingSameTitle = this.getWatchedEntry(entry.media_type, entry.id);
 
     // If explicit entryId is provided, update that entry.
@@ -523,7 +572,7 @@ export class UserDataService {
       isNewRewatchLog?: boolean;
     }>,
   ): WatchedEntry[] {
-    const watched = this.getWatched();
+    const watched = this.readMutable<Record<string, WatchedEntry>>(this.WATCHED_KEY, {});
     const result: WatchedEntry[] = [];
 
     const existingById = new Map<string, WatchedEntry>();
@@ -600,7 +649,7 @@ export class UserDataService {
   }
 
   removeWatched(mediaType: string, id: number, entryId?: string): void {
-    const watched = this.getWatched();
+    const watched = this.readMutable<Record<string, WatchedEntry>>(this.WATCHED_KEY, {});
     if (entryId && watched[entryId]) {
       delete watched[entryId];
       this.writeJson(this.WATCHED_KEY, watched);
@@ -626,13 +675,13 @@ export class UserDataService {
   }
 
   setBackfillItemStatus(mediaType: string, id: number, status: BackfillItemStatus): void {
-    const all = this.getBackfillStatus();
+    const all = this.readMutable<Record<string, BackfillItemStatus>>(this.BACKFILL_STATUS_KEY, {});
     all[`${mediaType}:${id}`] = status;
     this.writeJson(this.BACKFILL_STATUS_KEY, all);
   }
 
   resetFailedBackfills(): void {
-    const all = this.getBackfillStatus();
+    const all = this.readMutable<Record<string, BackfillItemStatus>>(this.BACKFILL_STATUS_KEY, {});
     let modified = false;
     Object.keys(all).forEach((k) => {
       if (all[k]?.status === 'failed') {
@@ -646,7 +695,7 @@ export class UserDataService {
   }
 
   updateSnapshot(mediaType: string, id: number, snapshot: MediaMetadataSnapshot): void {
-    const watched = this.getWatched();
+    const watched = this.readMutable<Record<string, WatchedEntry>>(this.WATCHED_KEY, {});
     let modified = false;
     Object.keys(watched).forEach((k) => {
       const e = watched[k];
@@ -732,13 +781,13 @@ export class UserDataService {
       this.WATCHLIST_KEY,
       {},
     );
-    return Object.values(record).sort((a, b) =>
-      b.addedAt.localeCompare(a.addedAt),
-    );
+    return Object.values(record)
+      .filter((w) => !!w && typeof w === 'object')
+      .sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
   }
 
   addToWatchlist(item: Omit<WatchlistEntry, 'addedAt'> & { addedAt?: string }): void {
-    const record = this.readJson<Record<string, WatchlistEntry>>(
+    const record = this.readMutable<Record<string, WatchlistEntry>>(
       this.WATCHLIST_KEY,
       {},
     );
@@ -753,7 +802,7 @@ export class UserDataService {
   }
 
   removeFromWatchlist(mediaType: string, id: number): void {
-    const record = this.readJson<Record<string, WatchlistEntry>>(
+    const record = this.readMutable<Record<string, WatchlistEntry>>(
       this.WATCHLIST_KEY,
       {},
     );
@@ -780,7 +829,7 @@ export class UserDataService {
   }
 
   addFavorite(item: FavoriteEntry): void {
-    const list = this.readJson<FavoriteEntry[]>(this.FAVORITES_KEY, []);
+    const list = this.readMutable<FavoriteEntry[]>(this.FAVORITES_KEY, []);
     if (
       list.some((f) => f.id === item.id && f.media_type === item.media_type)
     ) {
@@ -795,7 +844,7 @@ export class UserDataService {
   }
 
   removeFavorite(mediaType: string, id: number): void {
-    const list = this.readJson<FavoriteEntry[]>(this.FAVORITES_KEY, []);
+    const list = this.readMutable<FavoriteEntry[]>(this.FAVORITES_KEY, []);
     const next = list.filter(
       (f) => !(f.id === id && f.media_type === mediaType),
     );
@@ -819,9 +868,9 @@ export class UserDataService {
 
   getLists(): UserList[] {
     const record = this.readJson<Record<string, UserList>>(this.LISTS_KEY, {});
-    return Object.values(record).sort((a, b) =>
-      a.createdAt.localeCompare(b.createdAt),
-    );
+    return Object.values(record)
+      .filter((l) => !!l && typeof l === 'object' && Array.isArray(l.items))
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
   }
 
   getList(id: string): UserList | null {
@@ -830,7 +879,7 @@ export class UserDataService {
   }
 
   createList(name: string, description = ''): UserList {
-    const record = this.readJson<Record<string, UserList>>(this.LISTS_KEY, {});
+    const record = this.readMutable<Record<string, UserList>>(this.LISTS_KEY, {});
     const list: UserList = {
       id: crypto.randomUUID(),
       name,
@@ -844,7 +893,7 @@ export class UserDataService {
   }
 
   deleteList(id: string): void {
-    const record = this.readJson<Record<string, UserList>>(this.LISTS_KEY, {});
+    const record = this.readMutable<Record<string, UserList>>(this.LISTS_KEY, {});
     if (record[id]) {
       delete record[id];
       this.writeJson(this.LISTS_KEY, record);
@@ -852,7 +901,7 @@ export class UserDataService {
   }
 
   addToList(listId: string, item: Omit<WatchlistEntry, 'addedAt'>): void {
-    const record = this.readJson<Record<string, UserList>>(this.LISTS_KEY, {});
+    const record = this.readMutable<Record<string, UserList>>(this.LISTS_KEY, {});
     const list = record[listId];
     if (!list) {
       return;
@@ -872,7 +921,7 @@ export class UserDataService {
   }
 
   removeFromList(listId: string, mediaType: string, id: number): void {
-    const record = this.readJson<Record<string, UserList>>(this.LISTS_KEY, {});
+    const record = this.readMutable<Record<string, UserList>>(this.LISTS_KEY, {});
     const list = record[listId];
     if (!list) {
       return;
@@ -905,7 +954,7 @@ export class UserDataService {
   // ── Bookmarked Lists ─────────────────────────────────────────────────────
 
   bookmarkList(list: any): void {
-    const bookmarks = this.readJson<any[]>(this.BOOKMARKED_LISTS_KEY, []);
+    const bookmarks = this.readMutable<any[]>(this.BOOKMARKED_LISTS_KEY, []);
     if (!bookmarks.some((b) => b.id === list.id)) {
       const coverItems = (list.items || [])
         .filter((i: any) => i.poster_path)
@@ -931,7 +980,7 @@ export class UserDataService {
   }
 
   unbookmarkList(listId: string | number): void {
-    const bookmarks = this.readJson<any[]>(this.BOOKMARKED_LISTS_KEY, []);
+    const bookmarks = this.readMutable<any[]>(this.BOOKMARKED_LISTS_KEY, []);
     const next = bookmarks.filter((b) => String(b.id) !== String(listId));
     this.writeJson(this.BOOKMARKED_LISTS_KEY, next);
   }
@@ -946,7 +995,7 @@ export class UserDataService {
   }
 
   recordListView(list: any): void {
-    let recent = this.readJson<any[]>(this.RECENT_LISTS_KEY, []);
+    let recent = this.readMutable<any[]>(this.RECENT_LISTS_KEY, []);
     recent = recent.filter((r) => r.id !== list.id);
     const coverItems = (list.items || [])
       .filter((i: any) => i.poster_path)
@@ -983,7 +1032,7 @@ export class UserDataService {
     listId: number,
     state: { scrollY: number; tmdbPage: number },
   ): void {
-    const states = this.readJson<
+    const states = this.readMutable<
       Record<string, { scrollY: number; tmdbPage: number }>
     >(this.LIST_SCROLL_KEY, {});
     states[String(listId)] = state;
@@ -1000,7 +1049,7 @@ export class UserDataService {
   }
 
   clearListScrollState(listId: number): void {
-    const states = this.readJson<
+    const states = this.readMutable<
       Record<string, { scrollY: number; tmdbPage: number }>
     >(this.LIST_SCROLL_KEY, {});
     delete states[String(listId)];
@@ -1208,13 +1257,25 @@ export class UserDataService {
   }
 
   getStats(yearFilter?: string): UserStats {
-    const allWatched = Object.values(this.getWatched());
+    // Defensive copy: malformed stored fields (bad snapshot, non-string dates, ...) are
+    // normalised here so one corrupt entry can't poison the stats with NaN or throw.
+    const allWatched: WatchedEntry[] = Object.values(this.getWatched())
+      .filter((e) => !!e && typeof e === 'object')
+      .map((e) => ({
+        ...e,
+        watchedAt: typeof e.watchedAt === 'string' ? e.watchedAt : null,
+        tags: UserDataService.stringArray(e.tags),
+        snapshot: UserDataService.cleanSnapshot(e.snapshot),
+      }));
 
     // Compute all years for dropdown
     const yearsSet = new Set<string>();
     allWatched.forEach((e) => {
       if (e.watchedAt && !e.dateUnknown && !e.approximateDate) {
-        yearsSet.add(e.watchedAt.slice(0, 4));
+        const year = CalendarDate.getYear(e.watchedAt);
+        if (year) {
+          yearsSet.add(year);
+        }
       }
     });
     const availableYears = Array.from(yearsSet).sort().reverse();
@@ -1248,7 +1309,9 @@ export class UserDataService {
 
     // TV Watch Time (sum of episodes actually watched)
     const settings = this.getSettingsRecord();
-    const episodeMap = settings.episodeWatched || {};
+    const episodeMap: Record<string, boolean> = UserDataService.isRecord(settings.episodeWatched)
+      ? settings.episodeWatched
+      : {};
     let tvEpisodesWatchedMinutes = 0;
     let episodesWatchedCount = 0;
     let tvEstimatedTotalMinutes = 0;
@@ -1607,11 +1670,13 @@ export class UserDataService {
     const agesDays: number[] = [];
     let backlogMinutes = 0;
     watchlist.forEach((w) => {
-      const addedTime = w.addedAt ? new Date(w.addedAt).getTime() : now;
+      const parsedAdded = typeof w.addedAt === 'string' ? Date.parse(w.addedAt) : NaN;
+      const addedTime = Number.isFinite(parsedAdded) ? parsedAdded : now;
       const ageMs = Math.max(0, now - addedTime);
       totalAgeMs += ageMs;
       agesDays.push(Math.round(ageMs / (1000 * 60 * 60 * 24)));
-      backlogMinutes += (w.snapshot?.runtimeMinutes && w.snapshot.runtimeMinutes > 0) ? w.snapshot.runtimeMinutes : 108;
+      const wRuntime = UserDataService.cleanSnapshot(w.snapshot)?.runtimeMinutes;
+      backlogMinutes += wRuntime && wRuntime > 0 ? wRuntime : 108;
     });
     agesDays.sort((a, b) => a - b);
     const medianAgeDays = agesDays.length === 0 ? 0 : agesDays[Math.floor(agesDays.length / 2)];
@@ -1743,6 +1808,8 @@ export class UserDataService {
   // ── Export / Import Backup ───────────────────────────────────────────────
 
   exportBackup(): string {
+    // The TMDB API key is a credential: it never leaves the device in a backup.
+    const { tmdbApiKey: _tmdbApiKey, ...settings } = this.getSettingsRecord();
     const backup = {
       app: 'Open Movie Tracker',
       version: this.SCHEMA_VERSION,
@@ -1753,7 +1820,7 @@ export class UserDataService {
         [this.WATCHLIST_KEY]: this.readJson(this.WATCHLIST_KEY, {}),
         [this.FAVORITES_KEY]: this.getFavorites(),
         [this.LISTS_KEY]: this.readJson(this.LISTS_KEY, {}),
-        [this.SETTINGS_KEY]: this.getSettingsRecord(),
+        [this.SETTINGS_KEY]: settings,
         [this.BOOKMARKED_LISTS_KEY]: this.getBookmarkedLists(),
         [this.RECENT_LISTS_KEY]: this.getRecentlyViewedLists(),
       },
@@ -1761,6 +1828,19 @@ export class UserDataService {
     return JSON.stringify(backup, null, 2);
   }
 
+  /**
+   * Imports a backup produced by exportBackup().
+   *
+   * - `merge`: imported items are added to / overwrite existing data.
+   * - `replace`: the sections watched, watchlist, favorites, lists and settings are
+   *   replaced by the file's content. Sections ABSENT from the file are cleared too
+   *   (settings fall back to defaults; the TMDB API key, which is never exported, is
+   *   kept). The profile is only changed when the file contains one.
+   *
+   * Every item is validated and sanitised; invalid items are skipped and counted.
+   * An in-memory snapshot of every touched key is taken first; on any failed write or
+   * exception the exact previous state is restored (keys that did not exist are removed).
+   */
   importBackup(rawJson: string, mode: 'merge' | 'replace' = 'merge'): ImportResult {
     let parsed: any;
     try {
@@ -1769,167 +1849,549 @@ export class UserDataService {
       return { success: false, message: 'Invalid JSON file format.' };
     }
 
-    if (!parsed || typeof parsed !== 'object') {
+    if (!UserDataService.isRecord(parsed)) {
       return { success: false, message: 'Backup file is empty or corrupted.' };
     }
 
-    // Capture safety snapshot before making changes
-    this.saveBackupSnapshot();
+    const payload: Record<string, unknown> = UserDataService.isRecord(parsed.data)
+      ? (parsed.data as Record<string, unknown>)
+      : parsed;
+    const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
+    const section = (key: string): unknown => (has(key) ? payload[key] : undefined);
+    const isSection = (v: unknown): boolean => Array.isArray(v) || UserDataService.isRecord(v);
 
-    const dataPayload = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
-    let watchedCount = 0;
-    let watchlistCount = 0;
-    let favoritesCount = 0;
-    let listsCount = 0;
+    const watchedIn = section(this.WATCHED_KEY);
+    const watchlistIn = section(this.WATCHLIST_KEY);
+    const favoritesIn = section(this.FAVORITES_KEY);
+    const listsIn = section(this.LISTS_KEY);
+    const settingsIn = section(this.SETTINGS_KEY);
+    const profileIn = section(this.PROFILE_KEY);
+
+    const recognised =
+      isSection(watchedIn) ||
+      isSection(watchlistIn) ||
+      Array.isArray(favoritesIn) ||
+      isSection(listsIn) ||
+      UserDataService.isRecord(settingsIn) ||
+      UserDataService.isRecord(profileIn);
+    if (!recognised) {
+      return { success: false, message: 'This file isn\'t an Open Movie Tracker backup.' };
+    }
+
+    const counts = { watched: 0, watchlist: 0, favorites: 0, lists: 0 };
+    let skipped = 0;
+    const REMOVE = Symbol('remove');
+    const writes: Array<[string, unknown]> = [];
 
     try {
       // 1. Watched
-      if (dataPayload[this.WATCHED_KEY] && typeof dataPayload[this.WATCHED_KEY] === 'object') {
-        const incomingWatched = dataPayload[this.WATCHED_KEY];
-        const currentWatched = mode === 'replace' ? {} : this.getWatched();
-
-        Object.keys(incomingWatched).forEach((k) => {
-          const item = incomingWatched[k];
-          if (!item || typeof item.id !== 'number' || !item.media_type || !item.title) {
+      if (isSection(watchedIn)) {
+        const target: Record<string, WatchedEntry> = mode === 'replace' ? {} : this.readMutable<Record<string, WatchedEntry>>(this.WATCHED_KEY, {});
+        const incoming = watchedIn as Record<string, unknown>;
+        Object.keys(incoming).forEach((k) => {
+          if (!UserDataService.isSafeKey(k)) {
+            skipped++;
             return;
           }
-          const entryId = item.entryId || crypto.randomUUID();
-          currentWatched[entryId] = {
-            entryId,
-            id: item.id,
-            media_type: item.media_type === 'tv' ? 'tv' : 'movie',
-            title: String(item.title),
-            poster_path: item.poster_path ? String(item.poster_path) : null,
-            watchedAt: item.watchedAt ? String(item.watchedAt) : null,
-            dateUnknown: item.dateUnknown ?? !item.watchedAt,
-            approximateDate: item.approximateDate ?? false,
-            rewatch: Boolean(item.rewatch),
-            rating: this.normalizeRating(item.rating),
-            review: item.review ? String(item.review).slice(0, 20000) : '',
-            tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
-            liked: Boolean(item.liked),
-            sourceKey: item.sourceKey ? String(item.sourceKey) : undefined,
-            release_date: item.release_date ? String(item.release_date) : undefined,
-            first_air_date: item.first_air_date ? String(item.first_air_date) : undefined,
-            snapshot: item.snapshot && typeof item.snapshot === 'object' ? item.snapshot : undefined,
-          };
-          watchedCount++;
+          const entry = this.sanitizeWatchedEntry(incoming[k]);
+          if (!entry) {
+            skipped++;
+            return;
+          }
+          target[entry.entryId] = entry;
+          counts.watched++;
         });
-
-        this.writeJson(this.WATCHED_KEY, currentWatched);
+        writes.push([this.WATCHED_KEY, target]);
+      } else if (mode === 'replace') {
+        writes.push([this.WATCHED_KEY, {}]);
       }
 
       // 2. Watchlist
-      if (dataPayload[this.WATCHLIST_KEY] && typeof dataPayload[this.WATCHLIST_KEY] === 'object') {
-        const incomingWatchlist = dataPayload[this.WATCHLIST_KEY];
-        const currentWatchlist = mode === 'replace' ? {} : this.readJson<Record<string, WatchlistEntry>>(this.WATCHLIST_KEY, {});
-
-        Object.keys(incomingWatchlist).forEach((k) => {
-          const item = incomingWatchlist[k];
-          if (item && typeof item.id === 'number' && item.media_type) {
-            const key = `${item.media_type}:${item.id}`;
-            currentWatchlist[key] = {
-              id: item.id,
-              media_type: item.media_type,
-              title: String(item.title || ''),
-              poster_path: item.poster_path ? String(item.poster_path) : null,
-              addedAt: item.addedAt || new Date().toISOString(),
-              release_date: item.release_date,
-              first_air_date: item.first_air_date,
-            };
-            watchlistCount++;
+      if (isSection(watchlistIn)) {
+        const target: Record<string, WatchlistEntry> = mode === 'replace' ? {} : this.readMutable<Record<string, WatchlistEntry>>(this.WATCHLIST_KEY, {});
+        const incoming = watchlistIn as Record<string, unknown>;
+        Object.keys(incoming).forEach((k) => {
+          const item = UserDataService.isSafeKey(k) ? this.sanitizeWatchlistEntry(incoming[k]) : null;
+          if (!item) {
+            skipped++;
+            return;
           }
+          target[`${item.media_type}:${item.id}`] = item;
+          counts.watchlist++;
         });
-
-        this.writeJson(this.WATCHLIST_KEY, currentWatchlist);
+        writes.push([this.WATCHLIST_KEY, target]);
+      } else if (mode === 'replace') {
+        writes.push([this.WATCHLIST_KEY, {}]);
       }
 
       // 3. Favorites
-      if (Array.isArray(dataPayload[this.FAVORITES_KEY])) {
-        const incomingFavorites = dataPayload[this.FAVORITES_KEY];
-        const currentFavorites = mode === 'replace' ? [] : this.getFavorites();
-        const seen = new Set(currentFavorites.map((f) => `${f.media_type}:${f.id}`));
+      if (Array.isArray(favoritesIn)) {
+        const target: FavoriteEntry[] = mode === 'replace' ? [] : [...this.getFavorites()];
+        const seen = new Set(target.map((f) => `${f.media_type}:${f.id}`));
+        favoritesIn.forEach((raw: unknown) => {
+          const item = this.sanitizeFavorite(raw);
+          if (!item) {
+            skipped++;
+            return;
+          }
+          const key = `${item.media_type}:${item.id}`;
+          if (seen.has(key)) {
+            return;
+          }
+          if (target.length >= 4) {
+            skipped++;
+            return;
+          }
+          seen.add(key);
+          target.push(item);
+          counts.favorites++;
+        });
+        writes.push([this.FAVORITES_KEY, target]);
+      } else if (mode === 'replace') {
+        writes.push([this.FAVORITES_KEY, []]);
+      }
 
-        incomingFavorites.forEach((item: any) => {
-          if (item && typeof item.id === 'number' && item.media_type) {
-            const key = `${item.media_type}:${item.id}`;
-            if (!seen.has(key) && currentFavorites.length < 4) {
-              seen.add(key);
-              currentFavorites.push({
-                id: item.id,
-                media_type: item.media_type,
-                title: String(item.title || ''),
-                poster_path: item.poster_path ? String(item.poster_path) : null,
-              });
-              favoritesCount++;
+      // 4. Custom lists
+      if (isSection(listsIn)) {
+        const target: Record<string, UserList> = mode === 'replace' ? {} : this.readMutable<Record<string, UserList>>(this.LISTS_KEY, {});
+        const incoming = listsIn as Record<string, unknown>;
+        Object.keys(incoming).forEach((k) => {
+          const raw = incoming[k];
+          if (!UserDataService.isSafeKey(k) || !UserDataService.isRecord(raw) || typeof raw.name !== 'string' || !raw.name) {
+            skipped++;
+            return;
+          }
+          const rawId = typeof raw.id === 'string' && raw.id ? (raw.id as string) : k;
+          const id = UserDataService.isSafeKey(rawId) ? rawId : k;
+          const items: WatchlistEntry[] = [];
+          (Array.isArray(raw.items) ? (raw.items as unknown[]) : []).forEach((it) => {
+            const clean = this.sanitizeWatchlistEntry(it);
+            if (clean) {
+              items.push(clean);
+            } else {
+              skipped++;
             }
-          }
+          });
+          target[id] = {
+            id,
+            name: String(raw.name),
+            description: typeof raw.description === 'string' ? raw.description : '',
+            createdAt: UserDataService.isoOrNow(raw.createdAt),
+            items,
+          };
+          counts.lists++;
         });
-
-        this.writeJson(this.FAVORITES_KEY, currentFavorites.slice(0, 4));
+        writes.push([this.LISTS_KEY, target]);
+      } else if (mode === 'replace') {
+        writes.push([this.LISTS_KEY, {}]);
       }
 
-      // 4. Custom Lists
-      if (dataPayload[this.LISTS_KEY] && typeof dataPayload[this.LISTS_KEY] === 'object') {
-        const incomingLists = dataPayload[this.LISTS_KEY];
-        const currentLists = mode === 'replace' ? {} : this.readJson<Record<string, UserList>>(this.LISTS_KEY, {});
-
-        Object.keys(incomingLists).forEach((id) => {
-          const l = incomingLists[id];
-          if (l && l.name) {
-            currentLists[id] = {
-              id: l.id || id,
-              name: String(l.name),
-              description: l.description ? String(l.description) : '',
-              createdAt: l.createdAt || new Date().toISOString(),
-              items: Array.isArray(l.items) ? l.items : [],
-            };
-            listsCount++;
-          }
-        });
-
-        this.writeJson(this.LISTS_KEY, currentLists);
+      // 5. Profile (only when present in the file)
+      if (UserDataService.isRecord(profileIn)) {
+        const current = this.getProfile();
+        const next: UserProfile = { ...current };
+        if (typeof profileIn.displayName === 'string' && profileIn.displayName) {
+          next.displayName = profileIn.displayName.slice(0, 50);
+        }
+        if (typeof profileIn.bio === 'string') {
+          next.bio = profileIn.bio.slice(0, 500);
+        }
+        writes.push([this.PROFILE_KEY, next]);
       }
 
-      // 5. Settings & Profile
-      if (dataPayload[this.PROFILE_KEY] && typeof dataPayload[this.PROFILE_KEY] === 'object') {
-        const p = dataPayload[this.PROFILE_KEY];
-        this.saveProfile({
-          displayName: p.displayName ? String(p.displayName).slice(0, 50) : undefined,
-          bio: p.bio ? String(p.bio).slice(0, 500) : undefined,
-        });
-      }
-
-      if (dataPayload[this.SETTINGS_KEY] && typeof dataPayload[this.SETTINGS_KEY] === 'object') {
-        const s = dataPayload[this.SETTINGS_KEY];
+      // 6. Settings (full record, validated per field; the TMDB API key is never imported)
+      if (UserDataService.isRecord(settingsIn)) {
         const current = this.getSettingsRecord();
-        const merged: SettingsRecord = {
-          ...current,
-          theme: s.theme || current.theme,
-          language: s.language || current.language,
-          region: s.region || current.region,
-          includeAdult: typeof s.includeAdult === 'boolean' ? s.includeAdult : current.includeAdult,
-          excludeLanguages: Array.isArray(s.excludeLanguages) ? s.excludeLanguages : current.excludeLanguages,
-          primaryColor: s.primaryColor === 'red' ? 'red' : 'green',
-          tmdbApiKey: s.tmdbApiKey !== undefined ? String(s.tmdbApiKey).trim() : current.tmdbApiKey,
-        };
-        this.writeJson(this.SETTINGS_KEY, merged);
+        const base: SettingsRecord =
+          mode === 'replace' ? { ...this.buildDefaultSettings(), tmdbApiKey: current.tmdbApiKey } : { ...current };
+        const patch = this.sanitizeSettings(settingsIn);
+        const merged: SettingsRecord = { ...base, ...patch };
+        if (patch.episodeWatched) {
+          merged.episodeWatched = mode === 'replace' ? patch.episodeWatched : { ...(base.episodeWatched || {}), ...patch.episodeWatched };
+        } else if (mode === 'replace') {
+          delete merged.episodeWatched;
+        }
+        writes.push([this.SETTINGS_KEY, merged]);
+      } else if (mode === 'replace') {
+        const current = this.getSettingsRecord();
+        writes.push([this.SETTINGS_KEY, { ...this.buildDefaultSettings(), tmdbApiKey: current.tmdbApiKey }]);
       }
 
-      return {
-        success: true,
-        message: 'Backup imported successfully.',
-        importedCounts: {
-          watched: watchedCount,
-          watchlist: watchlistCount,
-          favorites: favoritesCount,
-          lists: listsCount,
-        },
-      };
+      if (mode === 'replace') {
+        // Entries are replaced wholesale, so metadata backfill progress no longer applies.
+        writes.push([this.BACKFILL_STATUS_KEY, REMOVE]);
+      }
     } catch (e: any) {
-      this.restoreBackupSnapshot();
       return { success: false, message: `Import failed: ${e?.message || 'unknown error'}` };
     }
+
+    // In-memory safety snapshot of every key we are about to touch (null = key was absent).
+    const touched = writes.map(([key]) => key);
+    const snapshot = new Map<string, string | null>();
+    try {
+      touched.forEach((key) => snapshot.set(key, localStorage.getItem(key)));
+    } catch (e: any) {
+      return { success: false, message: `Import failed: ${e?.message || 'unknown error'}` };
+    }
+
+    let failed = false;
+    try {
+      for (const [key, value] of writes) {
+        if (value === REMOVE) {
+          localStorage.removeItem(key);
+        } else if (!this.writeJson(key, value)) {
+          failed = true;
+          break;
+        }
+      }
+    } catch {
+      failed = true;
+    }
+
+    if (failed) {
+      this.restoreRawSnapshot(snapshot);
+      return {
+        success: false,
+        message: 'Import failed: couldn\'t save, storage is full. Nothing was changed.',
+      };
+    }
+
+    const imported = counts.watched + counts.watchlist + counts.favorites + counts.lists;
+    return {
+      success: true,
+      message: `Imported ${imported}, skipped ${skipped}`,
+      importedCounts: counts,
+      skippedCount: skipped,
+    };
+  }
+
+  /** Restores raw localStorage strings exactly; keys that were absent are removed. */
+  private restoreRawSnapshot(snapshot: Map<string, string | null>): void {
+    snapshot.forEach((raw, key) => {
+      try {
+        if (raw === null) {
+          localStorage.removeItem(key);
+        } else {
+          try {
+            localStorage.setItem(key, raw);
+          } catch {
+            this.purgeTmdbCache();
+            localStorage.setItem(key, raw);
+          }
+        }
+      } catch {
+        // best effort
+      }
+      this.inMemoryCache.delete(key);
+    });
+  }
+
+  private static readonly UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+  private static isSafeKey(key: string): boolean {
+    return !UserDataService.UNSAFE_KEYS.has(key);
+  }
+
+  private static isRecord(v: unknown): v is Record<string, unknown> {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  private static positiveInt(v: unknown): number | null {
+    return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
+  }
+
+  private static finiteNumber(v: unknown): number | undefined {
+    return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+  }
+
+  private static mediaType(v: unknown): 'movie' | 'tv' | null {
+    return v === 'movie' || v === 'tv' ? v : null;
+  }
+
+  private static optString(v: unknown): string | undefined {
+    return typeof v === 'string' && v ? v : undefined;
+  }
+
+  private static isoOrNow(v: unknown): string {
+    return typeof v === 'string' && v && !isNaN(Date.parse(v)) ? v : new Date().toISOString();
+  }
+
+  private static stringArray(v: unknown): string[] {
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  }
+
+  private sanitizeWatchedEntry(raw: unknown): WatchedEntry | null {
+    if (!UserDataService.isRecord(raw)) return null;
+    const id = UserDataService.positiveInt(raw.id);
+    const mediaType = UserDataService.mediaType(raw.media_type);
+    if (id === null || mediaType === null || typeof raw.title !== 'string' || !raw.title) {
+      return null;
+    }
+    const entryId =
+      typeof raw.entryId === 'string' && raw.entryId && UserDataService.isSafeKey(raw.entryId)
+        ? raw.entryId
+        : crypto.randomUUID();
+    const watchedAt = typeof raw.watchedAt === 'string' ? CalendarDate.toDateString(raw.watchedAt) : null;
+    const dateUnknown = watchedAt === null;
+    const entry: WatchedEntry = {
+      entryId,
+      id,
+      media_type: mediaType,
+      title: raw.title,
+      poster_path: typeof raw.poster_path === 'string' && raw.poster_path ? raw.poster_path : null,
+      watchedAt,
+      dateUnknown,
+      approximateDate: dateUnknown ? false : raw.approximateDate === true,
+      rewatch: raw.rewatch === true,
+      rating: this.normalizeRating(typeof raw.rating === 'number' ? raw.rating : null),
+      review: typeof raw.review === 'string' ? raw.review.slice(0, 20000) : '',
+      tags: UserDataService.stringArray(raw.tags),
+      liked: raw.liked === true,
+    };
+    if (raw.importerCreated === true) entry.importerCreated = true;
+    if (raw.userEdited === true) entry.userEdited = true;
+    const sourceKey = UserDataService.optString(raw.sourceKey);
+    if (sourceKey) entry.sourceKey = sourceKey;
+    const releaseDate = UserDataService.optString(raw.release_date);
+    if (releaseDate) entry.release_date = releaseDate;
+    const firstAir = UserDataService.optString(raw.first_air_date);
+    if (firstAir) entry.first_air_date = firstAir;
+    const snapshot = UserDataService.cleanSnapshot(raw.snapshot);
+    if (snapshot) entry.snapshot = snapshot;
+    return entry;
+  }
+
+  private sanitizeWatchlistEntry(raw: unknown): WatchlistEntry | null {
+    if (!UserDataService.isRecord(raw)) return null;
+    const id = UserDataService.positiveInt(raw.id);
+    const mediaType = UserDataService.mediaType(raw.media_type);
+    if (id === null || mediaType === null) return null;
+    const entry: WatchlistEntry = {
+      id,
+      media_type: mediaType,
+      title: typeof raw.title === 'string' ? raw.title : '',
+      poster_path: typeof raw.poster_path === 'string' && raw.poster_path ? raw.poster_path : null,
+      addedAt: UserDataService.isoOrNow(raw.addedAt),
+    };
+    const releaseDate = UserDataService.optString(raw.release_date);
+    if (releaseDate) entry.release_date = releaseDate;
+    const firstAir = UserDataService.optString(raw.first_air_date);
+    if (firstAir) entry.first_air_date = firstAir;
+    const snapshot = UserDataService.cleanSnapshot(raw.snapshot);
+    if (snapshot) entry.snapshot = snapshot;
+    return entry;
+  }
+
+  private sanitizeFavorite(raw: unknown): FavoriteEntry | null {
+    if (!UserDataService.isRecord(raw)) return null;
+    const id = UserDataService.positiveInt(raw.id);
+    const mediaType = UserDataService.mediaType(raw.media_type);
+    if (id === null || mediaType === null) return null;
+    const entry: FavoriteEntry = {
+      id,
+      media_type: mediaType,
+      title: typeof raw.title === 'string' ? raw.title : '',
+      poster_path: typeof raw.poster_path === 'string' && raw.poster_path ? raw.poster_path : null,
+    };
+    if (typeof raw.backdrop_path === 'string' && raw.backdrop_path) {
+      entry.backdrop_path = raw.backdrop_path;
+    }
+    return entry;
+  }
+
+  /** Validates every settings field individually; unknown / invalid fields are dropped. */
+  private sanitizeSettings(raw: Record<string, unknown>): Partial<SettingsRecord> {
+    const out: Partial<SettingsRecord> = {};
+    const own = (k: string): unknown => (Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined);
+    const theme = own('theme');
+    if (theme === 'system' || theme === 'light' || theme === 'dark') out.theme = theme;
+    const language = own('language');
+    if (typeof language === 'string' && language) out.language = language;
+    const region = own('region');
+    if (typeof region === 'string' && region) out.region = region;
+    const displayName = own('displayName');
+    if (typeof displayName === 'string') out.displayName = displayName.slice(0, 50);
+    if (typeof own('includeAdult') === 'boolean') out.includeAdult = own('includeAdult') as boolean;
+    if (typeof own('fadeWatched') === 'boolean') out.fadeWatched = own('fadeWatched') as boolean;
+    if (typeof own('autoCheckUpdates') === 'boolean') out.autoCheckUpdates = own('autoCheckUpdates') as boolean;
+    if (typeof own('hapticsEnabled') === 'boolean') out.hapticsEnabled = own('hapticsEnabled') as boolean;
+    const tab = own('defaultMediaTab');
+    if (tab === 'movies' || tab === 'tv') out.defaultMediaTab = tab;
+    const color = own('primaryColor');
+    if (color === 'green' || color === 'red') out.primaryColor = color;
+    if (Array.isArray(own('excludeLanguages'))) {
+      out.excludeLanguages = UserDataService.stringArray(own('excludeLanguages'));
+    }
+    const cover = own('customCover');
+    if (cover === null) {
+      out.customCover = null;
+    } else if (UserDataService.isRecord(cover)) {
+      const cid = UserDataService.positiveInt(cover.id);
+      const cType = UserDataService.mediaType(cover.mediaType);
+      if (cid !== null && cType !== null && typeof cover.backdropPath === 'string') {
+        out.customCover = {
+          mediaType: cType,
+          id: cid,
+          backdropPath: cover.backdropPath,
+          ...(typeof cover.title === 'string' ? { title: cover.title } : {}),
+        };
+      }
+    }
+    const episodes = own('episodeWatched');
+    if (UserDataService.isRecord(episodes)) {
+      const clean: Record<string, boolean> = {};
+      Object.keys(episodes).forEach((k) => {
+        if (UserDataService.isSafeKey(k) && /^\d+-\d+-\d+$/.test(k) && episodes[k] === true) {
+          clean[k] = true;
+        }
+      });
+      out.episodeWatched = clean;
+    }
+    return out;
+  }
+
+  /**
+   * Returns a snapshot containing only well-formed fields (arrays must be arrays of
+   * objects, numbers finite, strings strings), or undefined when `raw` isn't an object.
+   * Used for imported data and defensively when computing stats.
+   */
+  static cleanSnapshot(raw: unknown): MediaMetadataSnapshot | undefined {
+    if (!UserDataService.isRecord(raw)) return undefined;
+    const out: MediaMetadataSnapshot = {};
+    const own = (k: string): unknown => (Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined);
+    const num = UserDataService.finiteNumber;
+    const setNum = (k: 'runtimeMinutes' | 'releaseYear' | 'tmdbVoteAverage' | 'tmdbVoteCount' | 'tmdbPopularity' | 'numberOfEpisodes' | 'numberOfSeasons') => {
+      const n = num(own(k));
+      if (n !== undefined) out[k] = n;
+    };
+    setNum('runtimeMinutes');
+    setNum('releaseYear');
+    setNum('tmdbVoteAverage');
+    setNum('tmdbVoteCount');
+    setNum('tmdbPopularity');
+    setNum('numberOfEpisodes');
+    setNum('numberOfSeasons');
+    if (typeof own('releaseDate') === 'string') out.releaseDate = own('releaseDate') as string;
+    if (typeof own('originalLanguage') === 'string') out.originalLanguage = own('originalLanguage') as string;
+    (['posterPath', 'backdropPath'] as const).forEach((k) => {
+      const v = own(k);
+      if (typeof v === 'string' || v === null) out[k] = v as string | null;
+    });
+    const countries = own('productionCountries');
+    if (Array.isArray(countries) && countries.every((c) => typeof c === 'string')) {
+      out.productionCountries = countries as string[];
+    }
+    const runtimes = own('episodeRuntimes');
+    if (Array.isArray(runtimes) && runtimes.every((r) => typeof r === 'number' && Number.isFinite(r))) {
+      out.episodeRuntimes = runtimes as number[];
+    }
+    const objectArray = (v: unknown): Array<Record<string, unknown>> | null =>
+      Array.isArray(v) && v.every((x) => UserDataService.isRecord(x)) ? (v as Array<Record<string, unknown>>) : null;
+    const genres = objectArray(own('genres'));
+    if (genres) {
+      out.genres = genres
+        .filter((g) => typeof g.name === 'string' && num(g.id) !== undefined)
+        .map((g) => ({ id: g.id as number, name: g.name as string }));
+    }
+    (['directors', 'topCast'] as const).forEach((k) => {
+      const people = objectArray(own(k));
+      if (!people) return;
+      out[k] = people
+        .filter((p) => typeof p.name === 'string')
+        .map((p) => {
+          const person: { id: number; name: string; profilePath?: string | null; gender?: number } = {
+            id: num(p.id) ?? 0,
+            name: p.name as string,
+          };
+          if (typeof p.profilePath === 'string' || p.profilePath === null) {
+            person.profilePath = p.profilePath as string | null;
+          }
+          if (num(p.gender) !== undefined) person.gender = p.gender as number;
+          return person;
+        });
+    });
+    const companies = objectArray(own('productionCompanies'));
+    if (companies) {
+      out.productionCompanies = companies
+        .filter((c) => typeof c.name === 'string')
+        .map((c) => ({
+          id: num(c.id) ?? 0,
+          name: c.name as string,
+          ...(typeof c.country === 'string' ? { country: c.country } : {}),
+        }));
+    }
+    const collection = own('belongsToCollection');
+    if (collection === null) {
+      out.belongsToCollection = null;
+    } else if (UserDataService.isRecord(collection) && typeof collection.name === 'string') {
+      out.belongsToCollection = {
+        id: num(collection.id) ?? 0,
+        name: collection.name,
+        ...(typeof collection.posterPath === 'string' || collection.posterPath === null
+          ? { posterPath: collection.posterPath as string | null }
+          : {}),
+      };
+    }
+    return out;
+  }
+
+  // ── Clearing data ────────────────────────────────────────────────────────
+
+  /**
+   * Wipes everything the app stores: every `mva_*` key, every TMDB response cache
+   * (`tmdb_cache_v*`), the Letterboxd import keys and the session-storage import
+   * safety snapshot. The in-memory cache is invalidated.
+   */
+  clearAllData(): void {
+    const keys: string[] = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('mva_') || key.startsWith(this.TMDB_CACHE_PREFIX))) {
+          keys.push(key);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    [this.LETTERBOXD_BACKUP_KEY, this.LETTERBOXD_SESSION_KEY, this.LETTERBOXD_MATCH_CACHE_KEY].forEach((k) => {
+      if (!keys.includes(k)) keys.push(k);
+    });
+    keys.forEach((k) => {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        // ignore
+      }
+    });
+    try {
+      sessionStorage.removeItem(this.BACKUP_KEY);
+    } catch {
+      // ignore
+    }
+    this.inMemoryCache.clear();
+  }
+
+  /**
+   * Clears the watch log: all watched entries, backfill status, TV episode progress
+   * and the Letterboxd import backup (so its Undo can't bring entries back).
+   * Watchlist, favorites, lists, profile and the other settings are kept.
+   */
+  clearWatchLog(): void {
+    try {
+      localStorage.removeItem(this.WATCHED_KEY);
+      localStorage.removeItem(this.BACKFILL_STATUS_KEY);
+      localStorage.removeItem(this.LETTERBOXD_BACKUP_KEY);
+    } catch {
+      // ignore
+    }
+    const stored = this.readJson<SettingsRecord | null>(this.SETTINGS_KEY, null);
+    if (stored && stored.episodeWatched !== undefined) {
+      const { episodeWatched: _episodes, ...rest } = stored;
+      this.writeJson(this.SETTINGS_KEY, rest);
+    }
+    this.inMemoryCache.delete(this.WATCHED_KEY);
+    this.inMemoryCache.delete(this.BACKFILL_STATUS_KEY);
   }
 
   saveBackupSnapshot(): void {
@@ -2006,6 +2468,9 @@ export class UserDataService {
       return fresh;
     }
     const merged = { ...this.buildDefaultSettings(), ...stored };
+    if (merged.episodeWatched !== undefined && !UserDataService.isRecord(merged.episodeWatched)) {
+      delete merged.episodeWatched;
+    }
     if (stored.autoCheckUpdates === undefined) {
       merged.autoCheckUpdates = true;
     }
@@ -2062,8 +2527,9 @@ export class UserDataService {
     return `${year}-${month}`;
   }
 
+  /** Ratings <= 0 (Letterboxd uses 0 for "unrated"), NaN and non-numbers mean "no rating". */
   normalizeRating(value: number | null | undefined): number | null {
-    if (value === null || value === undefined || isNaN(value)) {
+    if (typeof value !== 'number' || isNaN(value) || value <= 0) {
       return null;
     }
     const rounded = Math.round(value * 2) / 2;
@@ -2076,6 +2542,12 @@ export class UserDataService {
     return rounded;
   }
 
+  /**
+   * Reads and parses a JSON value. Returns `fallback` when the key is missing, the
+   * JSON is invalid, or it parses to null / the wrong kind (array vs object vs the
+   * fallback's primitive type). NOTE: the returned object IS the cache entry; do not
+   * mutate it, use readMutable() for read-modify-write.
+   */
   readJson<T>(key: string, fallback: T): T {
     if (this.inMemoryCache.has(key)) {
       return this.inMemoryCache.get(key) as T;
@@ -2085,30 +2557,87 @@ export class UserDataService {
       if (!raw) {
         return fallback;
       }
-      const parsed = JSON.parse(raw) as T;
+      const parsed = JSON.parse(raw);
+      if (!this.sameKind(parsed, fallback)) {
+        return fallback;
+      }
       this.inMemoryCache.set(key, parsed);
-      return parsed;
+      return parsed as T;
     } catch {
       return fallback;
     }
   }
 
+  /** Like readJson, but returns a deep copy that is safe to mutate before writeJson. */
+  private readMutable<T>(key: string, fallback: T): T {
+    const value = this.readJson<T>(key, fallback);
+    if (value === fallback || value === null || typeof value !== 'object') {
+      return value;
+    }
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+
+  private sameKind(parsed: unknown, fallback: unknown): boolean {
+    if (parsed === null || parsed === undefined) {
+      return false;
+    }
+    if (fallback === null || fallback === undefined) {
+      return typeof parsed === 'object' && !Array.isArray(parsed);
+    }
+    if (Array.isArray(fallback)) {
+      return Array.isArray(parsed);
+    }
+    if (typeof fallback === 'object') {
+      return typeof parsed === 'object' && !Array.isArray(parsed);
+    }
+    return typeof parsed === typeof fallback;
+  }
+
+  /**
+   * Writes JSON to localStorage. On a quota error the TMDB response cache
+   * (`tmdb_cache_v*`) is purged and the write retried once. The in-memory cache is
+   * only updated on success; on final failure the key is invalidated (reads reflect
+   * storage), `lastWriteFailed$` emits and false is returned.
+   */
   writeJson<T>(key: string, value: T): boolean {
+    let serialized: string;
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      serialized = JSON.stringify(value);
+    } catch {
+      this.inMemoryCache.delete(key);
+      this.writeFailedSubject.next();
+      return false;
+    }
+    try {
+      localStorage.setItem(key, serialized);
       this.inMemoryCache.set(key, value);
       return true;
-    } catch (err) {
-      // Handle quota exceeded: purge volatile tmdb_cache_v2 entries first
-      this.purgeVolatileCache();
+    } catch {
+      this.purgeTmdbCache();
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(key, serialized);
         this.inMemoryCache.set(key, value);
         return true;
-      } catch (retryErr) {
-        this.toast.showToast('Storage quota exceeded. Please export and clear old logs.');
+      } catch {
+        this.inMemoryCache.delete(key);
+        this.writeFailedSubject.next();
         return false;
       }
+    }
+  }
+
+  private purgeTmdbCache(): void {
+    const toRemove: string[] = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(this.TMDB_CACHE_PREFIX)) {
+          toRemove.push(key);
+        }
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // ignore
     }
   }
 
@@ -2118,7 +2647,7 @@ export class UserDataService {
       const key = localStorage.key(i);
       if (
         key &&
-        (key.startsWith('tmdb_cache_v2:') ||
+        (key.startsWith(this.TMDB_CACHE_PREFIX) ||
           key.startsWith('mva_recent_lists') ||
           key === 'mva_import_session' ||
           key === 'mva_import_match_cache')
@@ -2157,7 +2686,7 @@ export class UserDataService {
 
     Object.keys(rawWatched).forEach((key) => {
       const item = rawWatched[key];
-      if (!item || typeof item.id !== 'number') return;
+      if (!item || typeof item !== 'object' || typeof item.id !== 'number') return;
       const entryId = item.entryId || crypto.randomUUID();
       upgradedWatched[entryId] = {
         entryId,
@@ -2180,8 +2709,9 @@ export class UserDataService {
       };
     });
 
-    this.writeJson(this.WATCHED_KEY, upgradedWatched);
-    localStorage.setItem(this.SCHEMA_VERSION_KEY, '2');
+    if (this.writeJson(this.WATCHED_KEY, upgradedWatched)) {
+      this.setSchemaVersion(2);
+    }
   }
 
   private migrateToSchemaV3(): void {
@@ -2190,12 +2720,12 @@ export class UserDataService {
       return;
     }
 
-    const rawWatched = this.readJson<Record<string, any>>(this.WATCHED_KEY, {});
+    const rawWatched = this.readMutable<Record<string, any>>(this.WATCHED_KEY, {});
     let modified = false;
 
     Object.keys(rawWatched).forEach((key) => {
       const item = rawWatched[key];
-      if (!item || typeof item.id !== 'number') return;
+      if (!item || typeof item !== 'object' || typeof item.id !== 'number') return;
 
       if (item.watchedAt && typeof item.watchedAt === 'string') {
         const calendarDate = CalendarDate.toDateString(item.watchedAt);
@@ -2217,10 +2747,10 @@ export class UserDataService {
       }
     });
 
-    if (modified) {
-      this.writeJson(this.WATCHED_KEY, rawWatched);
+    if (modified && !this.writeJson(this.WATCHED_KEY, rawWatched)) {
+      return;
     }
-    localStorage.setItem(this.SCHEMA_VERSION_KEY, '3');
+    this.setSchemaVersion(3);
   }
 
   private migrateToSchemaV4(): void {
@@ -2229,22 +2759,22 @@ export class UserDataService {
       return;
     }
 
-    const rawWatchlist = this.readJson<Record<string, any>>(this.WATCHLIST_KEY, {});
+    const rawWatchlist = this.readMutable<Record<string, any>>(this.WATCHLIST_KEY, {});
     let modified = false;
 
     Object.keys(rawWatchlist).forEach((key) => {
       const item = rawWatchlist[key];
-      if (!item) return;
+      if (!item || typeof item !== 'object') return;
       if (!item.addedAt || typeof item.addedAt !== 'string') {
         item.addedAt = new Date().toISOString();
         modified = true;
       }
     });
 
-    if (modified) {
-      this.writeJson(this.WATCHLIST_KEY, rawWatchlist);
+    if (modified && !this.writeJson(this.WATCHLIST_KEY, rawWatchlist)) {
+      return;
     }
-    localStorage.setItem(this.SCHEMA_VERSION_KEY, '4');
+    this.setSchemaVersion(4);
   }
 
   private migrateToSchemaV5(): void {
@@ -2259,14 +2789,14 @@ export class UserDataService {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('tmdb_cache_v2:')) {
+        if (key && key.startsWith(this.TMDB_CACHE_PREFIX)) {
           const raw = localStorage.getItem(key);
           if (raw) {
             const parsed = JSON.parse(raw);
-            const data = parsed.data || {};
+            const data = parsed?.data || {};
             const cast = data.credits?.cast || data.aggregate_credits?.cast || [];
             const crew = data.credits?.crew || data.aggregate_credits?.crew || [];
-            const allMembers = [...cast, ...crew];
+            const allMembers = [...(Array.isArray(cast) ? cast : []), ...(Array.isArray(crew) ? crew : [])];
             if (Array.isArray(allMembers)) {
               for (const c of allMembers) {
                 if (c && typeof c.gender === 'number' && (c.gender === 1 || c.gender === 2 || c.gender === 3)) {
@@ -2293,19 +2823,21 @@ export class UserDataService {
           photos[String(idOrName)] = path;
         }
       });
-      this.writeJson(this.PERSON_PHOTOS_KEY, photos);
+      if (!this.writeJson(this.PERSON_PHOTOS_KEY, photos)) {
+        return;
+      }
     }
 
     // 2. Patch directors and topCast in watched entries
-    const rawWatched = this.readJson<Record<string, any>>(this.WATCHED_KEY, {});
+    const rawWatched = this.readMutable<Record<string, any>>(this.WATCHED_KEY, {});
     let modified = false;
-    const backfillStatus = this.getBackfillStatus();
+    const backfillStatus = this.readMutable<Record<string, BackfillItemStatus>>(this.BACKFILL_STATUS_KEY, {});
     let statusModified = false;
 
     Object.values(rawWatched).forEach((entry) => {
-      if (entry && entry.snapshot && Array.isArray(entry.snapshot.directors)) {
+      if (entry && typeof entry === 'object' && entry.snapshot && Array.isArray(entry.snapshot.directors)) {
         entry.snapshot.directors.forEach((d: any) => {
-          if (!d.profilePath) {
+          if (d && typeof d === 'object' && !d.profilePath) {
             const p = personProfiles.get(d.id) ?? personProfiles.get(d.name);
             if (p) {
               d.profilePath = p;
@@ -2318,6 +2850,7 @@ export class UserDataService {
       if (entry && entry.snapshot && Array.isArray(entry.snapshot.topCast)) {
         let entryLacksGender = true;
         entry.snapshot.topCast.forEach((castMember: any) => {
+          if (!castMember || typeof castMember !== 'object') return;
           if (!castMember.profilePath) {
             const p = personProfiles.get(castMember.id) ?? personProfiles.get(castMember.name);
             if (p) {
@@ -2348,13 +2881,13 @@ export class UserDataService {
       }
     });
 
-    if (modified) {
-      this.writeJson(this.WATCHED_KEY, rawWatched);
+    if (modified && !this.writeJson(this.WATCHED_KEY, rawWatched)) {
+      return;
     }
-    if (statusModified) {
-      this.writeJson(this.BACKFILL_STATUS_KEY, backfillStatus);
+    if (statusModified && !this.writeJson(this.BACKFILL_STATUS_KEY, backfillStatus)) {
+      return;
     }
-    localStorage.setItem(this.SCHEMA_VERSION_KEY, '5');
+    this.setSchemaVersion(5);
   }
 
   private migrateFromLegacy(): void {
@@ -2510,12 +3043,18 @@ export class UserDataService {
       joinedAt: new Date().toISOString(),
     };
 
-    this.writeJson(this.PROFILE_KEY, profile);
-    this.writeJson(this.WATCHED_KEY, watched);
-    this.writeJson(this.WATCHLIST_KEY, watchlistRecord);
-    this.writeJson(this.FAVORITES_KEY, favorites);
-    this.writeJson(this.LISTS_KEY, listsRecord);
-    this.writeJson(this.SETTINGS_KEY, settings);
+    // Only delete the legacy keys when every new key was written successfully.
+    const allWritten = [
+      this.writeJson(this.PROFILE_KEY, profile),
+      this.writeJson(this.WATCHED_KEY, watched),
+      this.writeJson(this.WATCHLIST_KEY, watchlistRecord),
+      this.writeJson(this.FAVORITES_KEY, favorites),
+      this.writeJson(this.LISTS_KEY, listsRecord),
+      this.writeJson(this.SETTINGS_KEY, settings),
+    ].every(Boolean);
+    if (!allWritten) {
+      return;
+    }
 
     [
       'watchedMovies',

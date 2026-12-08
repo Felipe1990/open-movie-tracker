@@ -31,12 +31,27 @@
     </div>
 
     <!-- Trending -->
+    @if (errorKind && !isLoading) {
+    <h2
+      class="m-0 px-4 pb-0 pt-4 text-base font-bold"
+      style="color: var(--ion-text-color)"
+    >
+      Trending Today
+    </h2>
+    <app-error-state
+    [message]="errorMessage"
+    [retryable]="errorRetryable"
+    [showSettingsLink]="errorKind === 'invalid-key'"
+    (retry)="retry()"
+  ></app-error-state>
+    } @else {
     <app-media-carousel
       title="Trending Today"
       [items]="trendingMovies"
       mediaType="movie"
       [isLoading]="isLoading"
     ></app-media-carousel>
+    }
 
     <!-- Watchlist -->
     @if (watchlist.length) {

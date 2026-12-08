@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { TmdbMatcher } from './tmdb-matcher';
+import { TmdbMatcher, TmdbMatchAbortError } from './tmdb-matcher';
 import { TmdbService } from './tmdb.service';
 
 describe('TmdbMatcher', () => {
@@ -252,6 +252,37 @@ describe('TmdbMatcher', () => {
       const res = await matchPromise;
       expect(res.confidence).toBe('confident');
       expect(res.matched?.id).toBe(438631);
+    });
+
+    it('should not retry a 401 and should abort with invalid-key', async () => {
+      const matchPromise = matcher.match('Dune', '2021');
+      const req = httpMock.expectOne((r) => r.url.includes('/search/movie'));
+      req.flush('no', { status: 401, statusText: 'Unauthorized' });
+      let err: any;
+      await matchPromise.catch((e) => (err = e));
+      expect(err instanceof TmdbMatchAbortError).toBeTrue();
+      expect(err.info.kind).toBe('invalid-key');
+      httpMock.expectNone((r) => r.url.includes('/search/movie'));
+    });
+
+    it('should return unmatched with an error (uncached) when 500s outlast the retries', async () => {
+      spyOn(window, 'setTimeout').and.callFake(((fn: () => void) => {
+        fn();
+        return 0 as any;
+      }) as any);
+      const matchPromise = matcher.match('Dune', '2021');
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 5; j++) {
+          await Promise.resolve();
+        }
+        httpMock
+          .expectOne((r) => r.url.includes('/search/movie'))
+          .flush('x', { status: 500, statusText: 'err' });
+      }
+      const res = await matchPromise;
+      expect(res.confidence).toBe('unmatched');
+      expect(res.error?.kind).toBe('server');
+      expect(localStorage.getItem('mva_import_match_cache')).toBeNull();
     });
   });
 });

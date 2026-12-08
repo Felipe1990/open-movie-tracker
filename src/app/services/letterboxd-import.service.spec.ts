@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { LetterboxdImportService } from './letterboxd-import.service';
 import { UserDataService } from './user-data.service';
-import { TmdbMatcher } from './tmdb-matcher';
+import { TmdbMatcher, TmdbMatchAbortError } from './tmdb-matcher';
 import { MetadataBackfillService } from './metadata-backfill.service';
 
 describe('LetterboxdImportService', () => {
@@ -168,6 +168,55 @@ describe('LetterboxdImportService', () => {
     expect(userData.getWatchedEntry('movie', 999)?.title).toBe('Original Film');
     expect(userData.getWatchedEntry('movie', 888)).toBeNull();
     expect(service.hasBackup()).toBeFalse();
+  });
+
+  it('should stop matching and throw when TMDB aborts (bad key / offline)', async () => {
+    const info = { kind: 'invalid-key' as const, message: 'TMDB rejected the API key. Check it in Settings.', retryable: false };
+    const spy = spyOn(matcher, 'match').and.rejectWith(new TmdbMatchAbortError(info));
+    const rows = Array.from({ length: 9 }, (_, i) => `2024-01-01,F${i},2024,https://boxd.it/${i},5.0,No,,2024-01-01`).join('\n');
+    await expectAsync(
+      service.prepareImport({
+        'diary.csv': `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n${rows}\n`,
+      }),
+    ).toBeRejectedWith(jasmine.any(TmdbMatchAbortError));
+    expect(spy.calls.count()).toBeLessThan(9);
+  });
+
+  it('should restore favorites and remove keys that did not exist before the import on undo', async () => {
+    localStorage.setItem('mva_favorites', JSON.stringify([{ id: 1, media_type: 'movie', title: 'Fav' }]));
+    localStorage.removeItem('mva_lists');
+    spyOn(matcher, 'match').and.callFake(async (title: string, year?: string) => ({
+      sourceTitle: title,
+      sourceYear: year,
+      confidence: 'confident',
+      matched: { id: 777, title, release_date: '2024-01-01', poster_path: null, media_type: 'movie', score: 95 },
+      candidates: [],
+    }));
+    const plan = await service.prepareImport({
+      'diary.csv': 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-01-01,X,2024,https://boxd.it/x,5.0,No,,2024-01-01\n',
+    });
+    await service.commitImport(plan);
+    localStorage.setItem('mva_favorites', '[]');
+    localStorage.setItem('mva_lists', '{}');
+    expect(service.undoImport()).toBeTrue();
+    expect(JSON.parse(localStorage.getItem('mva_favorites')!)[0].id).toBe(1);
+    expect(localStorage.getItem('mva_lists')).toBeNull();
+  });
+
+  it('should abort and restore when a write fails during commit', async () => {
+    spyOn(matcher, 'match').and.callFake(async (title: string, year?: string) => ({
+      sourceTitle: title,
+      sourceYear: year,
+      confidence: 'confident',
+      matched: { id: 778, title, release_date: '2024-01-01', poster_path: null, media_type: 'movie', score: 95 },
+      candidates: [],
+    }));
+    const plan = await service.prepareImport({
+      'diary.csv': 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-01-01,Y,2024,https://boxd.it/y,5.0,No,,2024-01-01\n',
+    });
+    spyOn(userData, 'logEntries').and.returnValue(false as any);
+    await expectAsync(service.commitImport(plan)).toBeRejectedWithError(/previous data was restored/);
+    expect(userData.getWatchedCount()).toBe(0);
   });
 
   it('should resolve profile favorites locally via Letterboxd URI mapping without external network calls', async () => {

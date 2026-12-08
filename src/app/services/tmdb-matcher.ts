@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { TmdbService } from './tmdb.service';
+import { TmdbErrorInfo, describeTmdbError, isTransientTmdbError } from './tmdb-error';
 
 export interface TmdbMatchCandidate {
   id: number;
@@ -25,7 +26,31 @@ export interface MatchResult {
   confidence: MatchConfidence;
   matched: TmdbMatchCandidate | null;
   candidates: TmdbMatchCandidate[];
+  /**
+   * Set when the lookup failed for a recoverable reason (rate limit, server error,
+   * timeout) after retries. The result is 'unmatched', is NOT cached, and the caller
+   * may show it or retry the title later.
+   */
+  error?: TmdbErrorInfo;
 }
+
+/**
+ * Thrown by `TmdbMatcher.match` when continuing is pointless: the API key was rejected
+ * (kind 'invalid-key') or the device is offline (kind 'offline'). The import should stop
+ * and show `info.message`.
+ */
+export class TmdbMatchAbortError extends Error {
+  constructor(
+    public readonly info: TmdbErrorInfo,
+    public readonly cause?: unknown,
+  ) {
+    super(info.message);
+    this.name = 'TmdbMatchAbortError';
+  }
+}
+
+const RETRY_DELAYS_MS = [1000, 3000];
+const MAX_RETRY_AFTER_MS = 10000;
 
 @Injectable({
   providedIn: 'root',
@@ -179,8 +204,29 @@ export class TmdbMatcher {
       }
     }
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new TmdbMatchAbortError(describeTmdbError(null, false));
+    }
+
     // Fetch candidates from TMDb
-    const candidates = await this.searchTmdb(sourceTitle, sourceYear);
+    let candidates: any[];
+    try {
+      candidates = await this.searchTmdb(sourceTitle, sourceYear);
+    } catch (err) {
+      const info = describeTmdbError(err);
+      if (info.kind === 'invalid-key' || info.kind === 'offline') {
+        throw new TmdbMatchAbortError(info, err);
+      }
+      // Transient failure that outlived the retries: report unmatched, don't cache it.
+      return {
+        sourceTitle,
+        sourceYear,
+        confidence: 'unmatched',
+        matched: null,
+        candidates: [],
+        error: info,
+      };
+    }
 
     if (!candidates.length) {
       this.matchCache[cacheKey] = null;
@@ -234,7 +280,7 @@ export class TmdbMatcher {
   }
 
   /**
-   * Queries TMDb API with retry on 429 and year tolerance.
+   * Queries TMDb API with transient-error retry and year tolerance. Throws on failure.
    */
   private async searchTmdb(title: string, year?: string): Promise<any[]> {
     const apiKey = this.tmdb.getApiKey();
@@ -246,37 +292,37 @@ export class TmdbMatcher {
       url += `&year=${encodeURIComponent(year)}`;
     }
 
-    try {
-      let res = await this.fetchWithRetry(url);
-      let results: any[] = res?.results || [];
+    let res = await this.fetchWithRetry(url);
+    let results: any[] = res?.results || [];
 
-      // If no results and year was provided, retry search without year constraint
-      if (!results.length && year) {
-        const fallbackUrl = `https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&query=${encoded}&include_adult=false`;
-        res = await this.fetchWithRetry(fallbackUrl);
-        results = res?.results || [];
-      }
-
-      return results;
-    } catch {
-      return [];
+    // If no results and year was provided, retry search without year constraint
+    if (!results.length && year) {
+      const fallbackUrl = `https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&query=${encoded}&include_adult=false`;
+      res = await this.fetchWithRetry(fallbackUrl);
+      results = res?.results || [];
     }
+
+    return results;
   }
 
-  private async fetchWithRetry(url: string, retries = 3): Promise<any> {
-    for (let attempt = 0; attempt <= retries; attempt++) {
+  /** Retries transient failures only (429, 5xx, dropped connection) with backoff. */
+  private async fetchWithRetry(url: string): Promise<any> {
+    for (let attempt = 0; ; attempt++) {
       try {
         return await firstValueFrom(this.http.get<any>(url));
       } catch (err: any) {
-        if (err?.status === 429 && attempt < retries) {
-          // Exponential backoff with jitter
-          const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
-        }
-        if (attempt === retries) {
+        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+        if (offline || attempt >= RETRY_DELAYS_MS.length || !isTransientTmdbError(err)) {
           throw err;
         }
+        let delay = RETRY_DELAYS_MS[attempt];
+        if (err instanceof HttpErrorResponse && err.status === 429) {
+          const secs = Number.parseFloat(err.headers?.get('Retry-After') ?? '');
+          if (Number.isFinite(secs) && secs >= 0) {
+            delay = Math.min(secs * 1000, MAX_RETRY_AFTER_MS);
+          }
+        }
+        await new Promise((r) => setTimeout(r, delay));
       }
     }
   }

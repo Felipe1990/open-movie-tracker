@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TmdbService } from '../services/tmdb.service';
+import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
 import { UserDataService } from '../services/user-data.service';
 
 @Component({
@@ -13,6 +14,10 @@ export class TvSeasonPage implements OnInit {
   tvId = 0;
   season: any;
   isLoading = true;
+  errorMessage = '';
+  errorRetryable = true;
+  errorKind: TmdbErrorKind | null = null;
+  private seasonNumber = 0;
 
   constructor(
     private route: ActivatedRoute,
@@ -21,14 +26,41 @@ export class TvSeasonPage implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.tvId = +this.route.snapshot.paramMap.get('id')!;
-    const seasonNumber = +this.route.snapshot.paramMap.get('seasonNumber')!;
-    this.tmdb.getTvSeason(this.tvId, seasonNumber).subscribe({
+    this.tvId = Number(this.route.snapshot.paramMap.get('id'));
+    this.seasonNumber = Number(this.route.snapshot.paramMap.get('seasonNumber'));
+    if (
+      !Number.isInteger(this.tvId) ||
+      this.tvId <= 0 ||
+      !Number.isInteger(this.seasonNumber) ||
+      this.seasonNumber < 0
+    ) {
+      this.isLoading = false;
+      this.errorKind = 'not-found';
+      this.errorMessage = 'This link doesn\'t point to a valid title.';
+      this.errorRetryable = false;
+      return;
+    }
+    this.load();
+  }
+
+  retry() {
+    this.load();
+  }
+
+  private load() {
+    this.isLoading = true;
+    this.errorKind = null;
+    this.errorMessage = '';
+    this.tmdb.getTvSeason(this.tvId, this.seasonNumber).subscribe({
       next: (data: any) => {
         this.season = data;
         this.isLoading = false;
       },
-      error: () => {
+      error: (err) => {
+        const info = describeTmdbError(err);
+        this.errorKind = info.kind;
+        this.errorMessage = info.message;
+        this.errorRetryable = info.retryable;
         this.isLoading = false;
       },
     });

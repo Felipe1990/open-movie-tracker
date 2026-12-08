@@ -1,0 +1,32 @@
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 16px;
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--app-text);
+  background: var(--app-bg-secondary);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+
+  ion-icon {
+    font-size: 40px;
+    color: var(--app-muted);
+  }
+
+  .error-message {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    max-width: 320px;
+  }
+
+  .error-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

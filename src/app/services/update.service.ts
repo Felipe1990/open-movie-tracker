@@ -1,8 +1,15 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { App } from '@capacitor/app';
-import { Observable, from, map, switchMap, timeout } from 'rxjs';
+import { Observable, catchError, from, map, of, switchMap, timeout } from 'rxjs';
 import packageJson from '../../../package.json';
+
+/** Only release pages of this fork may be opened from the update prompt. */
+export const RELEASE_URL_PREFIX = 'https://github.com/Felipe1990/open-movie-tracker/';
+
+export function isTrustedReleaseUrl(url: unknown): url is string {
+  return typeof url === 'string' && url.startsWith(RELEASE_URL_PREFIX);
+}
 
 export interface UpdateInfo {
   latestVersion: string;
@@ -13,7 +20,7 @@ export interface UpdateInfo {
 
 @Injectable({ providedIn: 'root' })
 export class UpdateService {
-  private readonly owner = 'r-shafi';
+  private readonly owner = 'Felipe1990';
   private readonly repo = 'open-movie-tracker';
 
   constructor(private http: HttpClient) {}
@@ -33,7 +40,17 @@ export class UpdateService {
           )
           .pipe(
             timeout(15000),
+            catchError((err) => {
+              // 404: no release published yet, so there is nothing newer.
+              if (err instanceof HttpErrorResponse && err.status === 404) {
+                return of(null);
+              }
+              throw err;
+            }),
             map((release) => {
+              if (!release) {
+                return null;
+              }
               const latestVersion = this.normalizeVersion(
                 release?.tag_name || '',
               );
@@ -47,9 +64,9 @@ export class UpdateService {
               return {
                 latestVersion,
                 currentVersion: current,
-                releaseUrl:
-                  release?.html_url ||
-                  `https://github.com/${this.owner}/${this.repo}/releases`,
+                releaseUrl: isTrustedReleaseUrl(release?.html_url)
+                  ? release.html_url
+                  : `${RELEASE_URL_PREFIX}releases`,
                 releaseNotes: release?.body || '',
               } as UpdateInfo;
             }),

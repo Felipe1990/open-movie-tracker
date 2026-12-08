@@ -10,6 +10,7 @@ import {
   tap,
 } from 'rxjs/operators';
 import { TmdbService } from '../services/tmdb.service';
+import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
 
 @Component({
   selector: 'app-search',
@@ -25,7 +26,11 @@ export class SearchPage implements OnDestroy {
   isLoading = false;
   /** Term of the last search that finished (null if none). */
   searchedTerm: string | null = null;
+  errorMessage = '';
+  errorRetryable = true;
+  errorKind: TmdbErrorKind | null = null;
 
+  private forceRerun = false;
   private searchSubject = new Subject<string>();
   private searchSub: Subscription;
 
@@ -34,9 +39,11 @@ export class SearchPage implements OnDestroy {
       .pipe(
         map((q) => (q || '').trim()),
         debounceTime(350),
-        distinctUntilChanged(),
+        distinctUntilChanged((a, b) => a === b && !this.forceRerun),
         tap((q) => {
+          this.forceRerun = false;
           this.isLoading = q.length >= 2;
+          this.errorKind = null;
           if (q.length < 2) {
             this.results = [];
             this.searchedTerm = null;
@@ -47,7 +54,7 @@ export class SearchPage implements OnDestroy {
             ? of(null)
             : this.tmdb.searchMulti(q).pipe(
                 map((res: any) => ({ q, res })),
-                catchError(() => of({ q, res: { results: [] } })),
+                catchError((err) => of({ q, err })),
               ),
         ),
       )
@@ -56,6 +63,16 @@ export class SearchPage implements OnDestroy {
         if (!out) {
           return;
         }
+        if (out.err) {
+          const info = describeTmdbError(out.err);
+          this.results = [];
+          this.searchedTerm = null;
+          this.errorKind = info.kind;
+          this.errorMessage = info.message;
+          this.errorRetryable = info.retryable;
+          return;
+        }
+        this.errorKind = null;
         this.results = (out.res?.results || []).filter(
           (r: any) => r.media_type !== 'person' || r.known_for,
         );
@@ -73,6 +90,14 @@ export class SearchPage implements OnDestroy {
 
   onSearch(value: string | null | undefined) {
     this.query = value || '';
+    this.searchSubject.next(this.query);
+  }
+
+  /** Re-runs the current query after a failure. */
+  retry() {
+    this.errorKind = null;
+    this.isLoading = true;
+    this.forceRerun = true;
     this.searchSubject.next(this.query);
   }
 

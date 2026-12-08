@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { MetadataBackfillService } from './metadata-backfill.service';
 import { UserDataService } from './user-data.service';
 import { TmdbService } from './tmdb.service';
@@ -74,5 +75,48 @@ describe('MetadataBackfillService', () => {
     expect(entry?.snapshot?.genres?.[0].name).toBe('Drama');
     expect(entry?.snapshot?.directors?.[0].name).toBe('David Fincher');
     expect(entry?.snapshot?.topCast?.length).toBe(2);
+  });
+
+  function logOne(id: number): void {
+    userData.logEntry({
+      id,
+      media_type: 'movie',
+      title: `Movie ${id}`,
+      poster_path: null,
+      rating: 3,
+      rewatch: false,
+      review: '',
+      tags: [],
+      liked: false,
+    });
+  }
+
+  it('stops the run on 401 without marking titles failed', async () => {
+    logOne(1);
+    logOne(2);
+    tmdbSpy.getMovieDetails.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 401 })),
+    );
+    await service.start();
+    expect(tmdbSpy.getMovieDetails).toHaveBeenCalledTimes(1);
+    expect(service.currentProgress.stoppedReason).toBe('invalid-key');
+    expect(Object.keys(userData.getBackfillStatus()).length).toBe(0);
+  });
+
+  it('marks a title failed when TMDB returns an empty response', async () => {
+    logOne(3);
+    tmdbSpy.getMovieDetails.and.returnValue(of(null));
+    await service.start();
+    expect(userData.getBackfillStatus()['movie:3']?.status).toBe('failed');
+    expect(userData.getMissingSnapshotTitles().length).toBe(0);
+  });
+
+  it('stays paused when the loop exits because the device is offline', async () => {
+    logOne(4);
+    spyOnProperty(navigator, 'onLine', 'get').and.returnValue(false);
+    await service.start();
+    expect(service.currentProgress.isPaused).toBeTrue();
+    expect(service.currentProgress.isRunning).toBeFalse();
+    expect(tmdbSpy.getMovieDetails).not.toHaveBeenCalled();
   });
 });

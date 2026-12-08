@@ -8,7 +8,7 @@ import {
   LetterboxdImportService,
 } from '../../services/letterboxd-import.service';
 import { LetterboxdExportService } from '../../services/letterboxd-export.service';
-import { MatchResult, TmdbMatchCandidate } from '../../services/tmdb-matcher';
+import { MatchResult, TmdbMatchAbortError, TmdbMatchCandidate } from '../../services/tmdb-matcher';
 import { ToastService } from '../../services/toast.service';
 
 export type ImportStep = 'configure' | 'matching' | 'resolve' | 'summary' | 'committing' | 'done';
@@ -26,7 +26,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
 
   // Session resumption
   canResume = false;
-  savedSession: { step: string; plan: ImportPlan; timestamp: string } | null = null;
+  savedSession: ReturnType<LetterboxdImportService['loadSession']> = null;
   private backButtonSub?: Subscription;
 
   // Options
@@ -60,6 +60,9 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
   plan: ImportPlan | null = null;
   ambiguousIndex = 0;
   currentAmbiguous: MatchResult | null = null;
+  /** Set when matching stopped because TMDB rejected the key or the device is offline. */
+  matchError: string | null = null;
+  matchErrorNeedsSettings = false;
   ambiguousResolutions = new Map<string, TmdbMatchCandidate | null>();
 
   // Result
@@ -108,10 +111,19 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
   resumeSession(): void {
     if (!this.savedSession) return;
     this.plan = this.savedSession.plan;
+    this.ambiguousResolutions = new Map(this.savedSession.ambiguousResolutions ?? []);
     if (this.savedSession.step === 'resolve' && this.plan.ambiguousMatches.length > 0) {
       this.step = 'resolve';
-      this.ambiguousIndex = 0;
-      this.currentAmbiguous = this.plan.ambiguousMatches[0];
+      // Continue at the first title the user has not answered yet
+      const firstOpen = this.plan.ambiguousMatches.findIndex(
+        (m) => !this.ambiguousResolutions.has(`${m.sourceTitle.toLowerCase()}|${m.sourceYear || ''}`),
+      );
+      if (firstOpen === -1) {
+        this.step = 'summary';
+      } else {
+        this.ambiguousIndex = firstOpen;
+        this.currentAmbiguous = this.plan.ambiguousMatches[firstOpen];
+      }
     } else {
       this.step = 'summary';
     }
@@ -132,6 +144,8 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
   }
 
   async startMatching(): Promise<void> {
+    this.matchError = null;
+    this.matchErrorNeedsSettings = false;
     this.step = 'matching';
     this.cdr.markForCheck();
 
@@ -155,9 +169,17 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
       } else {
         this.step = 'summary';
       }
-      this.importService.saveSession(this.step, this.plan);
+      this.importService.saveSession(this.step, this.plan, this.ambiguousResolutions);
       this.cdr.markForCheck();
     } catch (err: any) {
+      if (err instanceof TmdbMatchAbortError) {
+        this.matchError = err.info.message;
+        this.matchErrorNeedsSettings = err.info.kind === 'invalid-key';
+        this.toast.showToast(err.info.message);
+        this.step = 'configure';
+        this.cdr.markForCheck();
+        return;
+      }
       this.toast.showToast(`Import preparation failed: ${err?.message || 'Unknown error'}`);
       this.step = 'configure';
       this.cdr.markForCheck();
@@ -189,7 +211,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
     }
     this.currentAmbiguous = null;
     this.step = 'summary';
-    this.importService.saveSession(this.step, this.plan);
+    this.importService.saveSession(this.step, this.plan, this.ambiguousResolutions);
     this.toast.showToast('Accepted all top matching candidates.');
     this.cdr.markForCheck();
   }
@@ -203,7 +225,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
     }
     this.currentAmbiguous = null;
     this.step = 'summary';
-    this.importService.saveSession(this.step, this.plan);
+    this.importService.saveSession(this.step, this.plan, this.ambiguousResolutions);
     this.toast.showToast('Skipped all ambiguous titles.');
     this.cdr.markForCheck();
   }
@@ -217,6 +239,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
       this.currentAmbiguous = null;
       this.step = 'summary';
     }
+    this.importService.saveSession(this.step, this.plan, this.ambiguousResolutions);
     this.cdr.markForCheck();
   }
 
@@ -238,7 +261,7 @@ export class LetterboxdImportModalComponent implements OnInit, OnDestroy {
       this.toast.showToast('Letterboxd import committed successfully!');
       this.cdr.markForCheck();
     } catch (err: any) {
-      this.toast.showToast(`Import failed: ${err?.message || 'Storage error'}`);
+      this.toast.showToast(err?.message || 'Import failed: storage error');
       this.step = 'summary';
       this.cdr.markForCheck();
     }

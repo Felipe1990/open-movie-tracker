@@ -18,7 +18,9 @@ export class NetworkService implements OnDestroy {
   }
 
   get isOnline(): boolean {
-    return this.onlineSubject.getValue();
+    // navigator.onLine === false is reliable; "true" only means a network interface exists,
+    // so Capacitor's status (when available) narrows it further.
+    return navigator.onLine && this.onlineSubject.getValue();
   }
 
   private async init(): Promise<void> {

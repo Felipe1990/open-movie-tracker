@@ -10,6 +10,21 @@ import { UserDataService, WatchedEntry, WatchlistEntry } from './user-data.servi
 export class LetterboxdExportService {
   constructor(private userData: UserDataService) {}
 
+  /** Rating as Letterboxd text ("4.0"), or an empty cell when there is none. */
+  private static formatRating(rating: number | null | undefined): string {
+    return typeof rating === 'number' && Number.isFinite(rating) ? rating.toFixed(1) : '';
+  }
+
+  /**
+   * The app stores sourceKey as the Letterboxd URI plus an internal suffix
+   * (e.g. "https://boxd.it/abc#diary:2024-01-01"). Only real Letterboxd URLs are exported.
+   */
+  private static toLetterboxdUri(sourceKey: string | null | undefined): string {
+    if (!sourceKey) return '';
+    const uri = sourceKey.split('#')[0].trim();
+    return /^https:\/\/(boxd\.it|letterboxd\.com)\//.test(uri) ? uri : '';
+  }
+
   public exportDiaryCsv(): string {
     const entries = this.userData.getWatchedList().filter((e) => !e.dateUnknown && e.watchedAt);
     const headers = ['Date', 'Name', 'Year', 'Letterboxd URI', 'Rating', 'Rewatch', 'Tags', 'Watched Date'];
@@ -21,8 +36,8 @@ export class LetterboxdExportService {
         Date: watchedDate,
         Name: e.title,
         Year: year,
-        'Letterboxd URI': e.sourceKey || '',
-        Rating: e.rating !== null ? e.rating.toFixed(1) : '',
+        'Letterboxd URI': LetterboxdExportService.toLetterboxdUri(e.sourceKey),
+        Rating: LetterboxdExportService.formatRating(e.rating),
         Rewatch: e.rewatch ? 'Yes' : 'No',
         Tags: (e.tags || []).join(', '),
         'Watched Date': watchedDate,
@@ -33,18 +48,18 @@ export class LetterboxdExportService {
   }
 
   public exportRatingsCsv(): string {
-    const entries = this.userData.getWatchedList().filter((e) => e.rating !== null);
+    const entries = this.userData.getWatchedList().filter((e) => e.rating != null);
     const headers = ['Date', 'Name', 'Year', 'Letterboxd URI', 'Rating'];
 
     const rows = entries.map((e) => {
-      const date = CalendarDate.toDateString(e.watchedAt) || CalendarDate.today();
+      const date = e.dateUnknown ? '' : CalendarDate.toDateString(e.watchedAt) || '';
       const year = e.release_date ? e.release_date.substring(0, 4) : '';
       return {
         Date: date,
         Name: e.title,
         Year: year,
-        'Letterboxd URI': e.sourceKey || '',
-        Rating: e.rating!.toFixed(1),
+        'Letterboxd URI': LetterboxdExportService.toLetterboxdUri(e.sourceKey),
+        Rating: LetterboxdExportService.formatRating(e.rating),
       };
     });
 
@@ -57,14 +72,14 @@ export class LetterboxdExportService {
 
     const rows = entries.map((e) => {
       const watchedDate = CalendarDate.toDateString(e.watchedAt) || '';
-      const logDate = watchedDate || CalendarDate.today();
+      const logDate = watchedDate;
       const year = e.release_date ? e.release_date.substring(0, 4) : '';
       return {
         Date: logDate,
         Name: e.title,
         Year: year,
-        'Letterboxd URI': e.sourceKey || '',
-        Rating: e.rating !== null ? e.rating.toFixed(1) : '',
+        'Letterboxd URI': LetterboxdExportService.toLetterboxdUri(e.sourceKey),
+        Rating: LetterboxdExportService.formatRating(e.rating),
         Rewatch: e.rewatch ? 'Yes' : 'No',
         Review: e.review,
         Tags: (e.tags || []).join(', '),
@@ -80,7 +95,7 @@ export class LetterboxdExportService {
     const headers = ['Date', 'Name', 'Year', 'Letterboxd URI'];
 
     const rows = watchlist.map((item) => {
-      const date = CalendarDate.toDateString(item.addedAt) || CalendarDate.today();
+      const date = CalendarDate.toDateString(item.addedAt) || '';
       const year = item.release_date ? item.release_date.substring(0, 4) : '';
       return {
         Date: date,
@@ -98,13 +113,13 @@ export class LetterboxdExportService {
     const headers = ['Date', 'Name', 'Year', 'Letterboxd URI'];
 
     const rows = entries.map((e) => {
-      const date = CalendarDate.toDateString(e.watchedAt) || CalendarDate.today();
+      const date = e.dateUnknown ? '' : CalendarDate.toDateString(e.watchedAt) || '';
       const year = e.release_date ? e.release_date.substring(0, 4) : '';
       return {
         Date: date,
         Name: e.title,
         Year: year,
-        'Letterboxd URI': e.sourceKey || '',
+        'Letterboxd URI': LetterboxdExportService.toLetterboxdUri(e.sourceKey),
       };
     });
 
@@ -116,13 +131,13 @@ export class LetterboxdExportService {
     const headers = ['Date', 'Name', 'Year', 'Letterboxd URI'];
 
     const rows = entries.map((e) => {
-      const date = CalendarDate.toDateString(e.watchedAt) || CalendarDate.today();
+      const date = e.dateUnknown ? '' : CalendarDate.toDateString(e.watchedAt) || '';
       const year = e.release_date ? e.release_date.substring(0, 4) : '';
       return {
         Date: date,
         Name: e.title,
         Year: year,
-        'Letterboxd URI': e.sourceKey || '',
+        'Letterboxd URI': LetterboxdExportService.toLetterboxdUri(e.sourceKey),
       };
     });
 

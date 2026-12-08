@@ -41,4 +41,34 @@ describe('LetterboxdArchive', () => {
 
     expect(() => LetterboxdArchive.unzip(zipData)).toThrowError(/Malicious path/);
   });
+
+  it('should reject a zip bomb before inflating it', () => {
+    const big = new Uint8Array(101 * 1024 * 1024); // zeros compress to ~100 KB
+    const zipData = zipSync({ 'diary.csv': big });
+    expect(zipData.byteLength).toBeLessThan(10 * 1024 * 1024);
+    expect(() => LetterboxdArchive.unzip(zipData)).toThrowError(/exceeds maximum limit/);
+  });
+
+  it('should skip non-CSV entries without counting them', () => {
+    const zipData = zipSync({
+      'diary.csv': strToU8('Date,Name\n2024-01-01,A'),
+      'readme.txt': strToU8('hello'),
+    });
+    const result = LetterboxdArchive.unzip(zipData);
+    expect(result.fileCount).toBe(1);
+  });
+
+  it('should reject archives with too many files', () => {
+    const entries: Record<string, Uint8Array> = {};
+    for (let i = 0; i < LetterboxdArchive.MAX_FILE_COUNT + 1; i++) {
+      entries[`lists/l${i}.csv`] = strToU8('a');
+    }
+    expect(() => LetterboxdArchive.unzip(zipSync(entries))).toThrowError(/too many files/);
+  });
+
+  it('should cap total size of multi-CSV picks', async () => {
+    const big = { name: 'a.csv', size: 60 * 1024 * 1024, text: async () => '' } as unknown as File;
+    const big2 = { name: 'b.csv', size: 60 * 1024 * 1024, text: async () => '' } as unknown as File;
+    await expectAsync(LetterboxdArchive.readFiles([big, big2])).toBeRejectedWithError(/exceed/);
+  });
 });

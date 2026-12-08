@@ -25,6 +25,13 @@
     </ion-item>
     }
   </ion-list>
+  } @if (!isLoading && errorKind) {
+  <app-error-state
+    [message]="errorMessage"
+    [retryable]="errorRetryable"
+    [showSettingsLink]="errorKind === 'invalid-key'"
+    (retry)="retry()"
+  ></app-error-state>
   } @if (!isLoading && results.length) {
   <ion-list>
     @for (item of results; track item) {

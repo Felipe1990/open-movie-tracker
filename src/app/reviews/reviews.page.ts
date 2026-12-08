@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TmdbService } from '../services/tmdb.service';
+import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
 
 @Component({
   selector: 'app-reviews',
@@ -15,6 +16,9 @@ export class ReviewsPage implements OnInit {
   allReviews: any[] = [];
   filteredReviews: any[] = [];
   isLoading = true;
+  errorMessage = '';
+  errorRetryable = true;
+  errorKind: TmdbErrorKind | null = null;
 
   searchQuery = '';
   sortBy: 'newest' | 'oldest' | 'highest' | 'lowest' = 'newest';
@@ -31,9 +35,27 @@ export class ReviewsPage implements OnInit {
       .reduce((acc: any[], s) => acc.concat(s.url), [])
       .map((s: any) => s.path);
     this.mediaType = segments.includes('movie') ? 'movie' : 'tv';
-    this.mediaId = +this.route.snapshot.paramMap.get('id')!;
+    this.mediaId = Number(this.route.snapshot.paramMap.get('id'));
     this.targetReviewId =
       this.route.snapshot.queryParamMap.get('reviewId') || '';
+    if (!Number.isInteger(this.mediaId) || this.mediaId <= 0) {
+      this.isLoading = false;
+      this.errorKind = 'not-found';
+      this.errorMessage = 'This link doesn\'t point to a valid title.';
+      this.errorRetryable = false;
+      return;
+    }
+    this.load();
+  }
+
+  retry() {
+    this.load();
+  }
+
+  private load() {
+    this.isLoading = true;
+    this.errorKind = null;
+    this.errorMessage = '';
 
     const obs =
       this.mediaType === 'movie'
@@ -47,7 +69,11 @@ export class ReviewsPage implements OnInit {
         this.isLoading = false;
         this.focusTargetReview();
       },
-      error: () => {
+      error: (err) => {
+        const info = describeTmdbError(err);
+        this.errorKind = info.kind;
+        this.errorMessage = info.message;
+        this.errorRetryable = info.retryable;
         this.isLoading = false;
       },
     });

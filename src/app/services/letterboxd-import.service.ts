@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { CsvParser, LetterboxdListExport } from './csv-parser';
 import { LetterboxdArchive } from './letterboxd-archive';
 import { CalendarDate } from './calendar-date';
-import { MatchResult, TmdbMatchCandidate, TmdbMatcher } from './tmdb-matcher';
+import { MatchResult, TmdbMatchAbortError, TmdbMatchCandidate, TmdbMatcher } from './tmdb-matcher';
 import { UserDataService, WatchedEntry, WatchlistEntry, UserList } from './user-data.service';
 import { MetadataBackfillService } from './metadata-backfill.service';
 
@@ -84,6 +84,8 @@ export interface ImportPlan {
     confidentCount: number;
     ambiguousCount: number;
     unmatchedCount: number;
+    /** Titles that could not be checked because TMDB was unavailable (not genuinely unmatched). */
+    unavailableCount?: number;
   };
 }
 
@@ -111,18 +113,32 @@ export class LetterboxdImportService {
     return localStorage.getItem(LetterboxdImportService.BACKUP_KEY) !== null;
   }
 
-  public saveSession(step: string, plan: ImportPlan): void {
+  public saveSession(
+    step: string,
+    plan: ImportPlan,
+    ambiguousResolutions?: Map<string, TmdbMatchCandidate | null>,
+  ): void {
     try {
       localStorage.setItem(
         LetterboxdImportService.SESSION_KEY,
-        JSON.stringify({ step, plan, timestamp: new Date().toISOString() }),
+        JSON.stringify({
+          step,
+          plan,
+          ambiguousResolutions: ambiguousResolutions ? Array.from(ambiguousResolutions.entries()) : [],
+          timestamp: new Date().toISOString(),
+        }),
       );
     } catch {
       // Ignore if storage full
     }
   }
 
-  public loadSession(): { step: string; plan: ImportPlan; timestamp: string } | null {
+  public loadSession(): {
+    step: string;
+    plan: ImportPlan;
+    timestamp: string;
+    ambiguousResolutions?: Array<[string, TmdbMatchCandidate | null]>;
+  } | null {
     try {
       const raw = localStorage.getItem(LetterboxdImportService.SESSION_KEY);
       return raw ? JSON.parse(raw) : null;
@@ -139,6 +155,15 @@ export class LetterboxdImportService {
     }
   }
 
+  /** Keys snapshotted before an import and restored by undo. */
+  private static readonly BACKUP_STORAGE_KEYS = [
+    'mva_watched',
+    'mva_watchlist',
+    'mva_favorites',
+    'mva_lists',
+    'mva_profile',
+  ];
+
   public undoImport(): boolean {
     const raw = localStorage.getItem(LetterboxdImportService.BACKUP_KEY);
     if (!raw) {
@@ -146,10 +171,34 @@ export class LetterboxdImportService {
     }
     try {
       const backup = JSON.parse(raw);
-      if (backup.watched) localStorage.setItem('mva_watched', JSON.stringify(backup.watched));
-      if (backup.watchlist) localStorage.setItem('mva_watchlist', JSON.stringify(backup.watchlist));
-      if (backup.lists) localStorage.setItem('mva_lists', JSON.stringify(backup.lists));
-      if (backup.profile) localStorage.setItem('mva_profile', JSON.stringify(backup.profile));
+      if (!backup || typeof backup !== 'object') {
+        return false;
+      }
+      if (backup.keys && typeof backup.keys === 'object') {
+        // Raw snapshot: a null value means the key did not exist before the import.
+        for (const key of LetterboxdImportService.BACKUP_STORAGE_KEYS) {
+          if (!(key in backup.keys)) continue;
+          const value = backup.keys[key];
+          if (typeof value === 'string') {
+            localStorage.setItem(key, value);
+          } else {
+            localStorage.removeItem(key);
+          }
+        }
+      } else {
+        // Legacy backup shape (parsed objects, no favorites)
+        const legacy: Array<[string, string]> = [
+          ['watched', 'mva_watched'],
+          ['watchlist', 'mva_watchlist'],
+          ['lists', 'mva_lists'],
+          ['profile', 'mva_profile'],
+        ];
+        for (const [field, key] of legacy) {
+          if (backup[field] !== null && typeof backup[field] === 'object') {
+            localStorage.setItem(key, JSON.stringify(backup[field]));
+          }
+        }
+      }
       localStorage.removeItem(LetterboxdImportService.BACKUP_KEY);
       return true;
     } catch {
@@ -157,18 +206,25 @@ export class LetterboxdImportService {
     }
   }
 
-  private createBackup(): void {
+  /**
+   * Snapshots the affected keys. Removes any previous backup first (to free space and so a
+   * stale backup is never mistaken for this one). Returns false if the new one can't be written.
+   */
+  private createBackup(): boolean {
     try {
-      const backup = {
-        timestamp: new Date().toISOString(),
-        watched: JSON.parse(localStorage.getItem('mva_watched') || '{}'),
-        watchlist: JSON.parse(localStorage.getItem('mva_watchlist') || '[]'),
-        lists: JSON.parse(localStorage.getItem('mva_lists') || '[]'),
-        profile: JSON.parse(localStorage.getItem('mva_profile') || '{}'),
-      };
-      localStorage.setItem(LetterboxdImportService.BACKUP_KEY, JSON.stringify(backup));
+      localStorage.removeItem(LetterboxdImportService.BACKUP_KEY);
+      const keys: Record<string, string | null> = {};
+      for (const key of LetterboxdImportService.BACKUP_STORAGE_KEYS) {
+        keys[key] = localStorage.getItem(key);
+      }
+      localStorage.setItem(
+        LetterboxdImportService.BACKUP_KEY,
+        JSON.stringify({ version: 2, timestamp: new Date().toISOString(), keys }),
+      );
+      return true;
     } catch {
-      // Ignore quota error if backup fails
+      localStorage.removeItem(LetterboxdImportService.BACKUP_KEY);
+      return false;
     }
   }
 
@@ -569,17 +625,33 @@ export class LetterboxdImportService {
 
     const concurrency = 3;
     let completedCount = 0;
+    let unavailableCount = 0;
+    let abortError: TmdbMatchAbortError | null = null;
 
     for (let i = 0; i < uniqueTitles.length; i += concurrency) {
       const batch = uniqueTitles.slice(i, i + concurrency);
       await Promise.all(
         batch.map(async (item) => {
-          const res = await this.matcher.match(item.title, item.year);
+          if (abortError) {
+            return;
+          }
+          let res: MatchResult;
+          try {
+            res = await this.matcher.match(item.title, item.year);
+          } catch (err) {
+            if (err instanceof TmdbMatchAbortError) {
+              abortError = abortError ?? err;
+              return;
+            }
+            throw err;
+          }
           const key = `${item.title.toLowerCase()}|${item.year || ''}`;
           matchLookup.set(key, res);
 
           if (res.confidence === 'ambiguous') {
             ambiguousMatches.push(res);
+          } else if (res.confidence === 'unmatched' && res.error) {
+            unavailableCount++;
           } else if (res.confidence === 'unmatched') {
             unmatchedItems.push({ title: item.title, year: item.year });
           }
@@ -588,10 +660,17 @@ export class LetterboxdImportService {
           notify(completedCount, totalTitlesToMatch, `Matching: "${item.title}" (${completedCount}/${totalTitlesToMatch})`);
         }),
       );
+      if (abortError) {
+        break;
+      }
     }
 
-    // Persist match cache for fast resumption
+    // Persist match cache for fast resumption (titles already matched are not looked up again)
     this.matcher.saveCache();
+    if (abortError) {
+      // Stop here; any saved session stays so the user can resume once TMDB is reachable.
+      throw abortError;
+    }
 
     // 6. Associate matched metadata with staged entries
     let confidentCount = 0;
@@ -653,6 +732,7 @@ export class LetterboxdImportService {
         confidentCount,
         ambiguousCount: ambiguousMatches.length,
         unmatchedCount: unmatchedItems.length,
+        unavailableCount,
       },
     };
   }
@@ -686,8 +766,44 @@ export class LetterboxdImportService {
       }
     }
 
-    // 1. Create atomic pre-import backup snapshot
-    this.createBackup();
+    // 1. Create atomic pre-import backup snapshot; without it we must not touch user data
+    if (!this.createBackup()) {
+      throw new Error(
+        'Could not create a safety backup before importing (storage is full). Nothing was changed. Free up space and try again.',
+      );
+    }
+
+    // UserDataService mutators return void, so watch its write-failure signal
+    // to notice a save that silently failed (e.g. storage full).
+    let writeFailed = false;
+    const writeFailSub = this.userData.lastWriteFailed$.subscribe(() => (writeFailed = true));
+    try {
+      const result = await this.runCommit(plan, ambiguousResolutions, onProgress);
+      if (writeFailed) {
+        throw new Error('Some data could not be saved (storage is full)');
+      }
+      return result;
+    } catch (err) {
+      // Roll back to the snapshot taken above
+      this.undoImport();
+      this.userData.invalidateCache();
+      const reason = err instanceof Error ? err.message : 'unknown error';
+      throw new Error(`Import failed and your previous data was restored. (${reason})`);
+    } finally {
+      writeFailSub.unsubscribe();
+    }
+  }
+
+  private async runCommit(
+    plan: ImportPlan,
+    ambiguousResolutions: Map<string, TmdbMatchCandidate | null>,
+    onProgress?: (p: ImportProgress) => void,
+  ): Promise<{ importedCount: number; watchlistCount: number; listsCount: number }> {
+    const check = (result: unknown, what: string) => {
+      if (result === false) {
+        throw new Error(`Could not save ${what}`);
+      }
+    };
 
     // 2. Resolve ambiguous items
     ambiguousResolutions.forEach((candidate, key) => {
@@ -834,7 +950,7 @@ export class LetterboxdImportService {
     });
 
     if (entriesBatch.length > 0) {
-      this.userData.logEntries(entriesBatch);
+      check(this.userData.logEntries(entriesBatch), 'watched entries');
     }
 
     // 4. Batch commit watchlist entries
@@ -843,14 +959,14 @@ export class LetterboxdImportService {
       .filter((w) => w.matchedMedia != null)
       .forEach((w) => {
         const media = w.matchedMedia!;
-        this.userData.addToWatchlist({
+        check(this.userData.addToWatchlist({
           id: media.id,
           media_type: 'movie',
           title: media.title,
           poster_path: media.poster_path,
           release_date: media.release_date,
           addedAt: w.addedAt,
-        });
+        }), 'watchlist');
         watchlistCount++;
       });
 
@@ -858,27 +974,31 @@ export class LetterboxdImportService {
     let listsCount = 0;
     plan.stagedLists.forEach((stagedList) => {
       const createdList = this.userData.createList(stagedList.name);
+      check(createdList ? undefined : false, 'lists');
       stagedList.items
         .filter((it) => it.matchedMedia != null)
         .forEach((it) => {
           const media = it.matchedMedia!;
-          this.userData.addToList(createdList.id, {
+          check(this.userData.addToList(createdList.id, {
             id: media.id,
             media_type: 'movie',
             title: media.title,
             poster_path: media.poster_path,
             release_date: media.release_date,
-          });
+          }), 'lists');
         });
       listsCount++;
     });
 
     // 6. Profile update (if opted-in)
     if (plan.stagedProfile) {
-      this.userData.saveProfile({
-        displayName: plan.stagedProfile.displayName,
-        bio: plan.stagedProfile.bio,
-      });
+      check(
+        this.userData.saveProfile({
+          displayName: plan.stagedProfile.displayName,
+          bio: plan.stagedProfile.bio,
+        }),
+        'profile',
+      );
     }
 
     // 7. Commit favorites (up to 4)
@@ -888,12 +1008,12 @@ export class LetterboxdImportService {
         .slice(0, 4)
         .forEach((f) => {
           const media = f.matchedMedia!;
-          this.userData.addFavorite({
+          check(this.userData.addFavorite({
             id: media.id,
             media_type: 'movie',
             title: media.title,
             poster_path: media.poster_path,
-          });
+          }), 'favorites');
         });
     }
 

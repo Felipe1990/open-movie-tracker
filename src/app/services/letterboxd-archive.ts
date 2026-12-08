@@ -19,12 +19,40 @@ export class LetterboxdArchive {
       throw new Error(`Zip archive exceeds maximum allowed size of 50 MB (${Math.round(zipBuffer.byteLength / 1024 / 1024)} MB)`);
     }
 
-    const unzipped = unzipSync(zipBuffer);
-    const filenames = Object.keys(unzipped);
-
-    if (filenames.length > this.MAX_FILE_COUNT) {
-      throw new Error(`Zip archive contains too many files (${filenames.length} > ${this.MAX_FILE_COUNT})`);
+    // Inspect entries BEFORE inflating them: reject on declared sizes and skip junk.
+    let declaredBytes = 0;
+    let acceptedCount = 0;
+    let rejection = null as string | null;
+    const unzipped = unzipSync(zipBuffer, {
+      filter: (file) => {
+        if (rejection) {
+          return false;
+        }
+        const name = file.name.replace(/\\/g, '/');
+        if (name.includes('../') || name.startsWith('/')) {
+          rejection = `Malicious path detected in archive: ${name}`;
+          return false;
+        }
+        if (!this.isRelevantEntry(name)) {
+          return false;
+        }
+        acceptedCount++;
+        if (acceptedCount > this.MAX_FILE_COUNT) {
+          rejection = `Zip archive contains too many files (more than ${this.MAX_FILE_COUNT})`;
+          return false;
+        }
+        declaredBytes += file.originalSize;
+        if (declaredBytes > this.MAX_UNCOMPRESSED_BYTES) {
+          rejection = 'Uncompressed archive size exceeds maximum limit of 100 MB';
+          return false;
+        }
+        return true;
+      },
+    });
+    if (rejection) {
+      throw new Error(rejection);
     }
+    const filenames = Object.keys(unzipped);
 
     let totalBytes = 0;
     const files: Record<string, string> = {};
@@ -78,12 +106,21 @@ export class LetterboxdArchive {
     };
   }
 
+  /** True for entries worth inflating: CSV files outside macOS metadata and deleted/orphaned folders. */
+  private static isRelevantEntry(normalizedPath: string): boolean {
+    if (normalizedPath.endsWith('/')) return false;
+    if (normalizedPath.startsWith('__MACOSX/') || normalizedPath.includes('.DS_Store')) return false;
+    if (normalizedPath.startsWith('deleted/') || normalizedPath.startsWith('orphaned/')) return false;
+    return normalizedPath.toLowerCase().endsWith('.csv');
+  }
+
   /**
    * Reads individually selected File objects (multi-CSV selection) into a map.
    */
   public static async readFiles(fileList: FileList | File[]): Promise<Record<string, string>> {
     const files: Record<string, string> = {};
     const array = Array.from(fileList);
+    let totalBytes = 0;
 
     for (const file of array) {
       // Security check on filename
@@ -92,6 +129,10 @@ export class LetterboxdArchive {
       }
       if (!file.name.toLowerCase().endsWith('.csv')) {
         continue;
+      }
+      totalBytes += file.size;
+      if (totalBytes > this.MAX_UNCOMPRESSED_BYTES) {
+        throw new Error('Selected files exceed maximum limit of 100 MB');
       }
       const text = await file.text();
       let key = file.name.toLowerCase();

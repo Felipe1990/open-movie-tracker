@@ -3,6 +3,7 @@ import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
+import { ErrorStateComponent } from './error-state/error-state.component';
 import { GradePickerComponent } from './grade-picker/grade-picker.component';
 import { ImageViewerComponent } from './image-viewer/image-viewer.component';
 import { ListCardComponent } from './list-card/list-card.component';
@@ -23,6 +24,7 @@ const COMPONENTS = [
   MediaCarouselComponent,
   SkeletonCardComponent,
   OfflineBannerComponent,
+  ErrorStateComponent,
   SafeUrlPipe,
 ];
 

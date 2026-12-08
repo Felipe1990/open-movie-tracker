@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { HapticFeedbackService } from '../services/haptic-feedback.service';
 import { NetworkService } from '../services/network.service';
 import { TmdbService } from '../services/tmdb.service';
+import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
 import { UserDataService } from '../services/user-data.service';
 
 @Component({
@@ -15,6 +16,9 @@ export class HomePage implements OnInit, OnDestroy {
   watchlist: any[] = [];
   welcomeName = 'Felipe';
   isLoading = true;
+  errorMessage = '';
+  errorRetryable = true;
+  errorKind: TmdbErrorKind | null = null;
   isOffline = !navigator.onLine;
   private networkSub = Subscription.EMPTY;
 
@@ -52,6 +56,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   loadData(event?: any) {
     this.isLoading = true;
+    this.errorKind = null;
     this.loadWatchlist();
     this.loadWelcomeName();
     this.tmdb.getTrendingMovies(1).subscribe({
@@ -62,7 +67,12 @@ export class HomePage implements OnInit, OnDestroy {
         }));
         this.isLoading = false;
       },
-      error: () => {
+      error: (err) => {
+        this.trendingMovies = [];
+        const info = describeTmdbError(err);
+        this.errorKind = info.kind;
+        this.errorMessage = info.message;
+        this.errorRetryable = info.retryable;
         this.isLoading = false;
         event?.target.complete();
       },
@@ -70,6 +80,10 @@ export class HomePage implements OnInit, OnDestroy {
         event?.target.complete();
       },
     });
+  }
+
+  retry() {
+    this.loadData();
   }
 
   doRefresh(event: any) {

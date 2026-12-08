@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, catchError, map, of, retry, tap, throwError, timeout, timer } from 'rxjs';
 import { environment } from 'src/environments/environment';
+import { isTransientTmdbError } from './tmdb-error';
 import { UserDataService } from './user-data.service';
 
 export interface DiscoverParams {
@@ -21,7 +22,13 @@ export interface DiscoverParams {
 @Injectable({ providedIn: 'root' })
 export class TmdbService {
   private readonly base = environment.tmdbBaseUrl;
-  private readonly cachePrefix = 'tmdb_cache_v2:';
+  private readonly cachePrefix = 'tmdb_cache_v3:';
+  private readonly legacyCachePrefix = 'tmdb_cache_v2:';
+  private readonly requestTimeoutMs = 15000;
+  private readonly retryDelaysMs = [1000, 3000];
+  private readonly maxRetryAfterMs = 10000;
+  private readonly maxCacheBytes = 2 * 1024 * 1024;
+  private readonly cacheIndex = new Map<string, { timestamp: number; size: number }>();
   private readonly cacheTTL = 1000 * 60 * 60 * 24 * 7;
   private readonly maxCacheEntries = 250;
 
@@ -37,7 +44,9 @@ export class TmdbService {
   constructor(
     private http: HttpClient,
     private userData: UserDataService,
-  ) {}
+  ) {
+    this.initCache();
+  }
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -59,54 +68,109 @@ export class TmdbService {
     const params = this.params(extra);
     const cacheKey = this.cacheKey(path, params);
     const cached = this.readCache<T>(cacheKey);
-    const request$ = this.http.get<T>(`${this.base}${path}`, { params }).pipe(
-      map((res) => this.applyBlockedLanguageFilter(res)),
-      map((res) => {
-        this.writeCache(cacheKey, res);
-        return res;
+
+    // Offline with any cached copy (even an expired one): serve it, skip the network.
+    if (cached !== null && typeof navigator !== 'undefined' && !navigator.onLine) {
+      return of(cached.data);
+    }
+
+    return this.http.get<T>(`${this.base}${path}`, { params }).pipe(
+      timeout(this.requestTimeoutMs),
+      retry({
+        count: this.retryDelaysMs.length,
+        delay: (err, retryCount) => {
+          if (!isTransientTmdbError(err)) {
+            return throwError(() => err);
+          }
+          return timer(this.retryDelay(err, retryCount));
+        },
       }),
+      map((res) => this.applyBlockedLanguageFilter(res)),
+      tap((res) => this.writeCache(cacheKey, res)),
       catchError((err) => {
+        // Expired entries are "not fresh", not useless: better than an error screen.
         if (cached !== null) {
-          return of(cached);
+          return of(cached.data);
         }
         return throwError(() => err);
       }),
     );
-
-    if (!navigator.onLine && cached !== null) {
-      return new Observable<T>((subscriber) => {
-        subscriber.next(cached);
-        subscriber.complete();
-      });
-    }
-
-    return request$;
   }
 
+  private retryDelay(err: unknown, retryCount: number): number {
+    if (err instanceof HttpErrorResponse && err.status === 429) {
+      const seconds = Number.parseFloat(err.headers?.get('Retry-After') ?? '');
+      if (Number.isFinite(seconds) && seconds >= 0) {
+        return Math.min(seconds * 1000, this.maxRetryAfterMs);
+      }
+    }
+    return this.retryDelaysMs[Math.min(retryCount, this.retryDelaysMs.length) - 1];
+  }
+
+  /** Cache key from path + params, never the API key. */
   private cacheKey(path: string, params: HttpParams): string {
     const entries = params
       .keys()
+      .filter((k) => k !== 'api_key')
       .sort()
       .map((k) => `${k}=${params.getAll(k)?.join(',') || ''}`)
       .join('&');
     return `${this.cachePrefix}${path}?${entries}`;
   }
 
-  private readCache<T>(key: string): T | null {
-    const raw = localStorage.getItem(key);
-    if (!raw) {
+  /** One-time startup work: drop the old key-bearing cache and index the current one. */
+  private initCache(): void {
+    try {
+      const stale: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key) {
+          continue;
+        }
+        if (key.startsWith(this.legacyCachePrefix)) {
+          stale.push(key);
+        } else if (key.startsWith(this.cachePrefix)) {
+          const raw = localStorage.getItem(key);
+          const ts = raw ? this.parseTimestamp(raw) : null;
+          if (raw && ts !== null) {
+            this.cacheIndex.set(key, { timestamp: ts, size: raw.length });
+          } else {
+            stale.push(key);
+          }
+        }
+      }
+      stale.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Storage unavailable: run without a cache.
+    }
+  }
+
+  private parseTimestamp(raw: string): number | null {
+    try {
+      const parsed = JSON.parse(raw) as { timestamp?: unknown };
+      return typeof parsed?.timestamp === 'number' ? parsed.timestamp : null;
+    } catch {
       return null;
     }
+  }
+
+  /** Returns the entry whatever its age; the caller decides what to do with stale data. */
+  private readCache<T>(key: string): { data: T; timestamp: number; fresh: boolean } | null {
     try {
+      const raw = localStorage.getItem(key);
+      if (!raw) {
+        this.cacheIndex.delete(key);
+        return null;
+      }
       const parsed = JSON.parse(raw) as { timestamp: number; data: T };
       if (!parsed || typeof parsed.timestamp !== 'number') {
         return null;
       }
-      if (Date.now() - parsed.timestamp > this.cacheTTL) {
-        localStorage.removeItem(key);
-        return null;
-      }
-      return parsed.data;
+      return {
+        data: parsed.data,
+        timestamp: parsed.timestamp,
+        fresh: Date.now() - parsed.timestamp <= this.cacheTTL,
+      };
     } catch {
       return null;
     }
@@ -114,45 +178,60 @@ export class TmdbService {
 
   private writeCache<T>(key: string, data: T): void {
     try {
-      localStorage.setItem(
-        key,
-        JSON.stringify({ timestamp: Date.now(), data }),
-      );
+      const timestamp = Date.now();
+      const raw = JSON.stringify({ timestamp, data });
+      if (raw.length > this.maxCacheBytes) {
+        return;
+      }
+      try {
+        localStorage.setItem(key, raw);
+      } catch {
+        // Quota hit: free the oldest cache entries, then try once more.
+        this.evictOldest(Math.max(1, Math.ceil(this.cacheIndex.size / 4)));
+        localStorage.setItem(key, raw);
+      }
+      this.cacheIndex.set(key, { timestamp, size: raw.length });
       this.pruneCache();
     } catch {
-      // Ignore cache write failures to avoid impacting live responses.
+      // Never let a cache write failure reach the request.
+    }
+  }
+
+  private evictOldest(count: number): void {
+    const oldest = [...this.cacheIndex.entries()]
+      .sort((a, b) => a[1].timestamp - b[1].timestamp)
+      .slice(0, count);
+    for (const [k] of oldest) {
+      this.cacheIndex.delete(k);
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        // ignore
+      }
     }
   }
 
   private pruneCache(): void {
-    const items: Array<{ key: string; timestamp: number }> = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith(this.cachePrefix)) {
-        continue;
-      }
-      const raw = localStorage.getItem(key);
-      if (!raw) {
-        continue;
-      }
-      try {
-        const parsed = JSON.parse(raw) as { timestamp?: number };
-        if (typeof parsed.timestamp === 'number') {
-          items.push({ key, timestamp: parsed.timestamp });
-        }
-      } catch {
-        localStorage.removeItem(key);
-      }
-    }
-
-    if (items.length <= this.maxCacheEntries) {
+    let total = 0;
+    this.cacheIndex.forEach((e) => (total += e.size));
+    if (this.cacheIndex.size <= this.maxCacheEntries && total <= this.maxCacheBytes) {
       return;
     }
-
-    items
-      .sort((a, b) => a.timestamp - b.timestamp)
-      .slice(0, items.length - this.maxCacheEntries)
-      .forEach((entry) => localStorage.removeItem(entry.key));
+    const oldest = [...this.cacheIndex.entries()].sort((a, b) => a[1].timestamp - b[1].timestamp);
+    let count = oldest.length;
+    for (const [k, e] of oldest) {
+      if (count <= this.maxCacheEntries && total <= this.maxCacheBytes) {
+        break;
+      }
+      this.cacheIndex.delete(k);
+      total -= e.size;
+      count -= 1;
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        // ignore
+      }
+    }
   }
 
   private applyBlockedLanguageFilter<T>(payload: T): T {

@@ -2,10 +2,11 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Grade, GRADE_ICON, GRADE_LABEL, gradeOf } from '../services/grade';
 import { ModalController } from '@ionic/angular';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ImageViewerComponent } from '../shared-module/image-viewer/image-viewer.component';
 import { LogSheetService } from '../shared-module/log-sheet/log-sheet.service';
 import { TmdbService } from '../services/tmdb.service';
+import { describeTmdbError, TmdbErrorKind } from '../services/tmdb-error';
 import { ToastService } from '../services/toast.service';
 import { UserDataService, WatchlistEntry } from '../services/user-data.service';
 
@@ -30,6 +31,10 @@ export class FilmPage implements OnInit {
   recommendations: any[] = [];
   reviews: any[] = [];
   isLoading = true;
+  errorMessage = '';
+  errorRetryable = true;
+  errorKind: TmdbErrorKind | null = null;
+  private id = 0;
 
   constructor(
     private tmdb: TmdbService,
@@ -41,15 +46,35 @@ export class FilmPage implements OnInit {
   ) {}
 
   ngOnInit() {
-    const id = +this.route.snapshot.paramMap.get('id')!;
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      this.isLoading = false;
+      this.errorKind = 'not-found';
+      this.errorMessage = 'This link doesn\'t point to a valid title.';
+      this.errorRetryable = false;
+      return;
+    }
+    this.id = id;
+    this.load();
+  }
+
+  retry() {
+    this.load();
+  }
+
+  private load() {
+    const id = this.id;
+    this.isLoading = true;
+    this.errorKind = null;
+    this.errorMessage = '';
     forkJoin({
       movie: this.tmdb.getMovie(id),
-      credits: this.tmdb.getMovieCredits(id),
-      videos: this.tmdb.getMovieVideos(id),
-      images: this.tmdb.getMovieImages(id),
-      similar: this.tmdb.getMovieSimilar(id),
-      recommendations: this.tmdb.getMovieRecommendations(id),
-      reviews: this.tmdb.getMovieReviews(id),
+      credits: this.tmdb.getMovieCredits(id).pipe(catchError(() => of(null as any))),
+      videos: this.tmdb.getMovieVideos(id).pipe(catchError(() => of({ results: [] } as any))),
+      images: this.tmdb.getMovieImages(id).pipe(catchError(() => of({ backdrops: [] } as any))),
+      similar: this.tmdb.getMovieSimilar(id).pipe(catchError(() => of({ results: [] } as any))),
+      recommendations: this.tmdb.getMovieRecommendations(id).pipe(catchError(() => of({ results: [] } as any))),
+      reviews: this.tmdb.getMovieReviews(id).pipe(catchError(() => of({ results: [] } as any))),
     }).subscribe({
       next: (data: any) => {
         this.movie = data.movie;
@@ -76,7 +101,7 @@ export class FilmPage implements OnInit {
         this.reviews = data.reviews?.results || [];
         this.isLoading = false;
       },
-      error: () => {
+      error: (err) => {
         const local = this.userData.getWatchedEntry('movie', id);
         if (local) {
           this.movie = {
@@ -96,6 +121,12 @@ export class FilmPage implements OnInit {
               crew: local.snapshot?.directors?.map((d) => ({ name: d.name, job: 'Director' })) || [],
             };
           }
+        }
+        if (!local) {
+          const info = describeTmdbError(err);
+          this.errorKind = info.kind;
+          this.errorMessage = info.message;
+          this.errorRetryable = info.retryable;
         }
         this.isLoading = false;
       },
@@ -304,11 +335,9 @@ export class FilmPage implements OnInit {
   }
 
   openTrailer() {
-    if (this.trailerKey) {
-      window.open(
-        `https://www.youtube.com/watch?v=${this.trailerKey}`,
-        '_blank',
-      );
+    const key = this.trailerKey;
+    if (key && /^[A-Za-z0-9_-]{11}$/.test(key)) {
+      window.open(`https://www.youtube.com/watch?v=${key}`, '_blank');
     }
   }
 

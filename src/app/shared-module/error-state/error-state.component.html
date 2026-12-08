@@ -1,0 +1,12 @@
+<div class="error-state" role="alert">
+  <ion-icon [name]="icon" aria-hidden="true"></ion-icon>
+  <p class="error-message">{{ message }}</p>
+  <div class="error-actions">
+    @if (retryable) {
+      <ion-button size="small" fill="outline" (click)="retry.emit()">Try again</ion-button>
+    }
+    @if (showSettingsLink) {
+      <ion-button size="small" fill="outline" routerLink="/settings">Open Settings</ion-button>
+    }
+  </div>
+</div>

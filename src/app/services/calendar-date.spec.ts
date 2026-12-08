@@ -54,4 +54,17 @@ describe('CalendarDate Utility', () => {
     expect(CalendarDate.compare('2020-01-02', '2020-01-01')).toBeGreaterThan(0);
     expect(CalendarDate.compare('2020-01-02', '2020-01-02')).toBe(0);
   });
+
+  describe('impossible dates', () => {
+    it('rejects days beyond the month length and year 0000', () => {
+      expect(CalendarDate.parse('2021-02-29')).toBeNull();
+      expect(CalendarDate.parse('2020-02-29')).not.toBeNull();
+      expect(CalendarDate.parse('1900-02-29')).toBeNull();
+      expect(CalendarDate.parse('2000-02-29')).not.toBeNull();
+      expect(CalendarDate.parse('2021-04-31')).toBeNull();
+      expect(CalendarDate.parse('2021-12-31')).not.toBeNull();
+      expect(CalendarDate.parse('0000-01-01')).toBeNull();
+      expect(CalendarDate.toDateString('2021-06-31')).toBeNull();
+    });
+  });
 });
